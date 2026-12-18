@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import asdict
 from typing import Mapping, Optional
 
 import pytest
@@ -253,3 +254,9 @@ def test_metric_scope(
                 use_case_id,
             )
             assert new_scope.use_case_id == use_case_id
+
+
+@pytest.mark.parametrize("use_case_id", [None, "transactions"])
+def test_scope_printer_matches_asdict(use_case_id: str | None) -> None:
+    scope = MetricsScope(org_ids=[1], project_ids=[11, 12], use_case_id=use_case_id)
+    assert SCOPE_TRANSLATOR.visit(scope) == asdict(scope)

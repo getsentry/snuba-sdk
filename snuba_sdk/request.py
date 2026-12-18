@@ -70,11 +70,17 @@ class Request:
             raise InvalidRequestError("Request must have a `tenant_ids` dictionary")
 
         self.query.validate()
-        self.flags.validate()
+        self._flags().validate()
+
+    def _flags(self) -> Flags:
+        flags: object = self.flags
+        if flags is None:
+            return Flags()
+        return self.flags
 
     def to_dict(self) -> dict[str, object]:
         self.validate()
-        flags = self.flags.to_dict()
+        flags = self._flags().to_dict()
 
         mql_context = None
         if isinstance(self.query, MetricsQuery):
