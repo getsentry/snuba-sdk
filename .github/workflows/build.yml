@@ -5,6 +5,9 @@ on:
     branches:
       - release/**
 
+permissions:
+  contents: read
+
 jobs:
   dist:
     name: distribution packages
@@ -12,16 +15,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v1
-      - uses: actions/setup-python@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: 3.11
-
-      - run: |
-          pip install wheel
-          python setup.py bdist_wheel
-      - uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Build wheel
+        run: uv build --wheel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ github.sha }}
           path: dist/*

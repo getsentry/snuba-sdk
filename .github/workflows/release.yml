@@ -10,29 +10,45 @@ on:
         description: Force a release even when there are release-blockers (optional)
         required: false
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-latest
     name: 'Release a new version'
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
     steps:
       - name: Get auth token
         id: token
-        uses: actions/create-github-app-token@5d869da34e18e7287c1daad50e0b8ea0f506ce69 # v1.11.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ vars.SENTRY_RELEASE_BOT_CLIENT_ID }}
+          client-id: ${{ vars.SENTRY_RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.SENTRY_RELEASE_BOT_PRIVATE_KEY }}
+          permission-checks: read
+          # Craft reads release-blocker issues and opens the publish request in getsentry/publish.
+          permission-issues: write
+          permission-statuses: read
+          permission-contents: write
+          permission-pull-requests: write
 
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.token.outputs.token }}
           fetch-depth: 0
+          # Craft pushes the release branch with these credentials.
+          persist-credentials: true
+
+      # scripts/bump-version.sh, which Craft runs, sets the version with uv.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
 
       - name: Prepare release
-        uses: getsentry/craft@c6e2f04939b6ee67030588afbb5af76b127d8203 # v2
+        uses: getsentry/craft@c6e2f04939b6ee67030588afbb5af76b127d8203 # 2.19.0
         env:
           GITHUB_TOKEN: ${{ steps.token.outputs.token }}
         with:
