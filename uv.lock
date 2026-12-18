@@ -150,14 +150,14 @@ wheels = [
 
 [[package]]
 name = "parsimonious"
-version = "0.11.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "regex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3c/0b/8a3b9f4a4943b56e67247c65e1b0564ec9bf0718b85f3fd9502d70afaf32/parsimonious-0.11.0.tar.gz", hash = "sha256:e080377d98957beec053580d38ae54fcdf7c470fb78670ba4bf8b5f9d5cad2a9", size = 54238, upload-time = "2025-11-12T01:33:48.172Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/91/abdc50c4ef06fdf8d047f60ee777ca9b2a7885e1a9cea81343fbecda52d7/parsimonious-0.10.0.tar.gz", hash = "sha256:8281600da180ec8ae35427a4ab4f7b82bfec1e3d1e52f80cb60ea82b9512501c", size = 52172, upload-time = "2022-09-03T17:01:17.004Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/a9/a10a10f12e50993b5a3568a1a90fd70b85f83edc451875d312bf60cd39b8/parsimonious-0.11.0-py3-none-any.whl", hash = "sha256:32e3818abf9f05b3b9f3b6d87d128645e30177e91f614d2277d88a0aea98fae2", size = 54351, upload-time = "2025-11-12T01:33:46.652Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/0f/c8b64d9b54ea631fcad4e9e3c8dbe8c11bb32a623be94f22974c88e71eaf/parsimonious-0.10.0-py3-none-any.whl", hash = "sha256:982ab435fabe86519b57f6b35610aa4e4e977e9f02a14353edf4bbc75369fc0f", size = 48427, upload-time = "2022-09-03T17:01:13.814Z" },
 ]
 
 [[package]]
@@ -369,7 +369,7 @@ dev = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "ty", specifier = "==1.5.0" },
-    { name = "types-parsimonious", specifier = "==0.11.0.20261215" },
+    { name = "types-parsimonious", specifier = "==0.10.0.8" },
 ]
 docs = [{ name = "pdoc", specifier = "==16.0.0" }]
 
@@ -400,9 +400,9 @@ wheels = [
 
 [[package]]
 name = "types-parsimonious"
-version = "0.11.0.20261215"
+version = "0.10.0.8"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c2/0c/046b2837a8589fe246c3f22bf0739211d19c2cb71e036e7326706ea791f3/types_parsimonious-0.11.0.20261215.tar.gz", hash = "sha256:6cf8df806cf4d79c547fc03a3fdefd9cb76d7da43a80329c5514a4e1c4825074", size = 10806, upload-time = "2026-12-15T20:56:28.711Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ec/4f/613fc9e169e8f7dc02e228a721f745d290b27e741aa46ce10661686238e7/types-parsimonious-0.10.0.8.tar.gz", hash = "sha256:701fc86cdcf9865581a8b52a7d2ff07db73aff2d94f504c7389fecb847ae147f", size = 5123, upload-time = "2023-03-27T18:22:46.335Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0c/c1/783f30e94253f1eafa1737e77d99d9ad7e763c1e216d6d00ba4ab9ab820c/types_parsimonious-0.11.0.20261215-py3-none-any.whl", hash = "sha256:93760d1fbc2da56a85dc81fa88f163c23604c77bb63d6c71c712ece2155ae9bf", size = 11241, upload-time = "2026-12-15T20:56:27.827Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/27/c7dac3390ea465053c4f609ab65cf63e2e46e078fb23d7310298e9fb9743/types_parsimonious-0.10.0.8-py3-none-any.whl", hash = "sha256:6fa3ca579e77bd39b7aa86b4214c9cc81abe33d22bef9dc562e754d6992a995c", size = 5886, upload-time = "2023-03-27T18:22:45.32Z" },
 ]
