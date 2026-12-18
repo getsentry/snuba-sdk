@@ -18,6 +18,7 @@ Install ``uv``, then run ``make install-dev`` to create ``.venv`` from
 
 - ``make tests`` runs ``pytest``.
 - ``make lint`` runs ``ruff check``, ``ruff format --check``, and ``ty check``.
+- ``make check-package`` builds the wheel, installs it in a clean environment, and checks its files, metadata, and version bumping.
 - ``make format`` sorts imports and formats the code with Ruff.
 - ``make setup-git`` installs the ``prek`` hooks from ``.pre-commit-config.yaml``.
 

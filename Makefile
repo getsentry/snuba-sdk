@@ -3,6 +3,7 @@ help:
 	@echo
 	@echo "make lint: Run linters and the type checker"
 	@echo "make tests: Run tests"
+	@echo "make check-package: Build, install, and inspect the wheel"
 	@echo "make format: Sort imports and format code (destructive)"
 	@echo
 	@echo "Also make sure to read ./CONTRIBUTING.rst"
@@ -30,9 +31,12 @@ lint:
 	uv run --locked ruff format --check
 	uv run --locked ty check
 
-check: lint tests
+check-package:
+	uv run --locked scripts/check_package.py
+
+check: lint tests check-package
 
 generate-pdocs:
 	uv run --locked --group docs pdoc -o docs/_html --search --logo "https://sentry-brand.storage.googleapis.com/sentry-wordmark-dark-280x84.png" snuba_sdk
 
-.PHONY: help install-dev setup-git dist format tests lint check generate-pdocs
+.PHONY: help install-dev setup-git dist format tests lint check-package check generate-pdocs
