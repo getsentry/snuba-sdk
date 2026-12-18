@@ -28,8 +28,15 @@ jobs:
         with:
           client-id: ${{ vars.SENTRY_RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.SENTRY_RELEASE_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          # Craft opens the publish request in getsentry/publish.
+          repositories: |
+            ${{ github.event.repository.name }}
+            publish
+          # Craft cancels this run when release-blocker issues are open.
+          permission-actions: write
           permission-checks: read
-          # Craft reads release-blocker issues and opens the publish request in getsentry/publish.
+          # Craft reads release-blocker issues and creates the publish request issue.
           permission-issues: write
           permission-statuses: read
           permission-contents: write
