@@ -3,7 +3,7 @@ from typing import Any, Optional
 
 import pytest
 
-from snuba_sdk.storage import Storage, InvalidStorageError
+from snuba_sdk.storage import InvalidStorageError, Storage
 from snuba_sdk.visitors import Translation
 
 TRANSLATOR = Translation()

@@ -11,11 +11,10 @@ from snuba_sdk.entity import Entity
 from snuba_sdk.expressions import Granularity, Limit, Offset, Totals, list_type
 from snuba_sdk.function import CurriedFunction, Function
 from snuba_sdk.orderby import LimitBy, OrderBy
+from snuba_sdk.query_optimizers.or_optimizer import OrOptimizer
 from snuba_sdk.query_visitors import InvalidQueryError, Printer, Validator
 from snuba_sdk.relationships import Join
 from snuba_sdk.storage import Storage
-
-from snuba_sdk.query_optimizers.or_optimizer import OrOptimizer
 
 VALIDATOR = Validator()
 

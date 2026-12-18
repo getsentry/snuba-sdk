@@ -316,9 +316,9 @@ def test_json_to_snuba(json_body: Mapping[str, Any], clauses: Sequence[str]) -> 
     for fc in flag_clauses:
         flag, val = fc.replace("-- ", "").split(": ", 1)
         if flag == "DATASET":
-            assert (
-                request.dataset == val
-            ), f"expected dataset {val} not {request.dataset}"
+            assert request.dataset == val, (
+                f"expected dataset {val} not {request.dataset}"
+            )
             continue
 
         flags_expected[flag.lower()] = val
@@ -736,9 +736,9 @@ def test_json_to_snuba_for_sessions(
     for fc in flag_clauses:
         flag, val = fc.replace("-- ", "").split(": ", 1)
         if flag == "DATASET":
-            assert (
-                request.dataset == val
-            ), f"expected dataset {val} not {request.dataset}"
+            assert request.dataset == val, (
+                f"expected dataset {val} not {request.dataset}"
+            )
             continue
 
         flags_expected[flag.lower()] = val

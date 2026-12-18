@@ -9,7 +9,6 @@ from snuba_sdk.aliased_expression import AliasedExpression
 from snuba_sdk.column import Column
 from snuba_sdk.conditions import BooleanCondition, Condition, Op, is_unary
 from snuba_sdk.entity import Entity
-from snuba_sdk.storage import Storage
 from snuba_sdk.expressions import (
     Expression,
     Granularity,
@@ -24,6 +23,7 @@ from snuba_sdk.expressions import (
 from snuba_sdk.function import CurriedFunction, Function, Identifier, Lambda
 from snuba_sdk.orderby import LimitBy, OrderBy
 from snuba_sdk.relationships import Join, Relationship
+from snuba_sdk.storage import Storage
 
 TVisited = TypeVar("TVisited")
 

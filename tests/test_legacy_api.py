@@ -1508,9 +1508,9 @@ def test_discover_json_to_snuba(
     for fc in flag_clauses:
         flag, val = fc.replace("-- ", "").split(": ", 1)
         if flag == "DATASET":
-            assert (
-                request.dataset == val
-            ), f"expected dataset {val} not {request.dataset}"
+            assert request.dataset == val, (
+                f"expected dataset {val} not {request.dataset}"
+            )
             continue
 
         flags_expected[flag.lower()] = val
