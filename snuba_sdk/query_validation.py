@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-# Import the modules due to sphinx autodoc problems
-# https://github.com/agronholm/sphinx-autodoc-typehints#dealing-with-circular-imports
+# Import the modules to avoid circular imports.
 from snuba_sdk import query as main
 from snuba_sdk import query_visitors as qvisitors
 from snuba_sdk.column import Column

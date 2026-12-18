@@ -4,8 +4,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Generic, Mapping, Optional, TypeVar
 
-# Import the module due to sphinx autodoc problems
-# https://github.com/agronholm/sphinx-autodoc-typehints#dealing-with-circular-imports
+# Import the module to avoid circular imports.
 from snuba_sdk import metrics_query as main
 from snuba_sdk.expressions import Extrapolate, Limit, Offset
 from snuba_sdk.formula import Formula

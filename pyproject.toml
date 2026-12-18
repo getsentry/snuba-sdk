@@ -1,0 +1,109 @@
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[project]
+name = "snuba-sdk"
+version = "3.0.43"
+description = "Snuba SDK for generating SnQL queries."
+readme = "README.md"
+license = "FSL-1.1-ALv2"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Sentry", email = "oss@sentry.io" }]
+requires-python = ">=3.13"
+dependencies = ["parsimonious>=0.10.0"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/getsentry/snuba-sdk"
+Changelog = "https://github.com/getsentry/snuba-sdk/blob/main/CHANGES.rst"
+Documentation = "https://getsentry.github.io/snuba-sdk/"
+
+[dependency-groups]
+dev = [
+    "prek==0.6.1",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "ty==1.5.0",
+    "types-parsimonious==0.11.0.20261215",
+]
+docs = ["pdoc==16.0.0"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest]
+addopts = ["--tb=short"]
+
+[tool.ruff]
+target-version = "py313"
+preview = false
+fix = false
+unsafe-fixes = false
+
+[tool.ruff.lint]
+preview = true
+select = [
+    "F", "B", "BLE001", "PLE", "YTT", "I001",
+    "E722", "E902", "W605",
+    "ANN001", "ANN002", "ANN003", "ANN201",
+    "ASYNC100", "ASYNC105", "ASYNC2",
+    "DTZ003", "DTZ004",
+    "LOG001", "LOG002", "LOG009", "LOG014",
+    "G010", "G101", "G201", "G202",
+    "PIE794", "PIE796",
+    "SIM107", "SIM115", "SIM220", "SIM221", "SIM222", "SIM223",
+    "TC004", "TC005", "TC007", "TC010",
+    "PLW0127", "PLW0128", "PLW0129", "PLW0133", "PLW0177",
+    "PLW0245", "PLW0711", "PLW1501", "PLW1507", "PLW1508",
+    "PLW1509", "PLW1510", "PLW2101",
+    "RUF006", "RUF008", "RUF009", "RUF012", "RUF013",
+    "RUF016", "RUF017", "RUF018", "RUF020", "RUF024",
+    "RUF026", "RUF030", "RUF032", "RUF033", "RUF034",
+    "RUF040", "RUF048", "RUF049", "RUF053", "RUF060",
+    "RUF063", "RUF068", "RUF071", "RUF100", "RUF101",
+    "RUF102", "RUF103", "RUF104", "RUF200",
+    "S113", "S306", "S323", "S501", "S506", "S507",
+]
+extend-select = ["ANN", "PYI", "PGH003"]
+ignore = [
+    "B007", "B009", "B010", "B011", "B013", "B028", "B034",
+    "B904", "B905", "B911", "B912",
+    "PLE0237", "PLE0302",
+]
+
+[tool.ruff.lint.flake8-annotations]
+suppress-dummy-args = false
+suppress-none-returning = false
+mypy-init-return = false
+allow-star-arg-any = false
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.analysis]
+return-type-inference = "always"
+strict-equality-semantics = true
+strict-generic-narrowing = true
+respect-type-ignore-comments = false
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.terminal]
+error-on-warning = true
+output-format = "concise"

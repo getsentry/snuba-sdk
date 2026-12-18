@@ -3,7 +3,6 @@
 *.egg
 *.db
 *.pid
-.python-version
 .coverage*
 .DS_Store
 pip-log.txt
@@ -19,6 +18,5 @@ venv
 .pytest_cache
 .hypothesis
 pip-wheel-metadata
-.mypy_cache
-docs/_build/*
+.ruff_cache
 docs/_html/*

@@ -1,7 +1,0 @@
-[flake8]
-extend-ignore =
-  # Handled by black (Whitespace before ':' -- handled by black)
-  E203,
-  # Handled by black (Line too long)
-  E501,
-extend-exclude=checkouts,lol*

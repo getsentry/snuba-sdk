@@ -3,8 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, Generic, Mapping, Optional, Sequence, Set, TypeVar, Union
 
-# Import the module due to sphinx autodoc problems
-# https://github.com/agronholm/sphinx-autodoc-typehints#dealing-with-circular-imports
+# Import the module to avoid circular imports.
 from snuba_sdk import query as main
 from snuba_sdk.column import Column
 from snuba_sdk.conditions import ConditionGroup
