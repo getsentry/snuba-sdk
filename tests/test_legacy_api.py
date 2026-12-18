@@ -1,4 +1,4 @@
-from typing import Any, Mapping, Sequence
+from typing import Mapping, Sequence
 
 import pytest
 
@@ -1488,7 +1488,7 @@ discover_tests = [
 
 @pytest.mark.parametrize("json_body, clauses, entity", discover_tests)
 def test_discover_json_to_snuba(
-    json_body: Mapping[str, Any], clauses: Sequence[str], entity: str
+    json_body: Mapping[str, object], clauses: Sequence[str], entity: str
 ) -> None:
     request = json_to_snql(json_body, entity)
     request.validate()
@@ -1508,9 +1508,9 @@ def test_discover_json_to_snuba(
     for fc in flag_clauses:
         flag, val = fc.replace("-- ", "").split(": ", 1)
         if flag == "DATASET":
-            assert (
-                request.dataset == val
-            ), f"expected dataset {val} not {request.dataset}"
+            assert request.dataset == val, (
+                f"expected dataset {val} not {request.dataset}"
+            )
             continue
 
         flags_expected[flag.lower()] = val

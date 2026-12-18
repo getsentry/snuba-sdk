@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta, timezone
-from typing import Any
 
 import pytest
 
@@ -790,7 +789,7 @@ metrics_query_timeseries_to_mql_tests = [
 
 @pytest.mark.parametrize("query, translated", metrics_query_timeseries_to_mql_tests)
 def test_metrics_query_to_mql_timeseries(
-    query: MetricsQuery, translated: dict[str, Any]
+    query: MetricsQuery, translated: dict[str, object]
 ) -> None:
     query.validate()
     serialized = query.serialize()
@@ -1281,7 +1280,7 @@ metrics_query_formula_to_mql_tests = [
 
 @pytest.mark.parametrize("query, translated", metrics_query_formula_to_mql_tests)
 def test_metrics_query_to_mql_formula(
-    query: MetricsQuery, translated: dict[str, Any]
+    query: MetricsQuery, translated: dict[str, object]
 ) -> None:
     query.validate()
     serialized = query.serialize()

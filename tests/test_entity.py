@@ -1,10 +1,11 @@
 import re
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 
 from snuba_sdk.entity import Entity, InvalidEntityError
 from snuba_sdk.visitors import Translation
+from tests import unchecked
 
 TRANSLATOR = Translation(use_entity_aliases=True)
 
@@ -45,17 +46,17 @@ tests = [
 
 @pytest.mark.parametrize("name, alias, sample, formatted, exception", tests)
 def test_entity(
-    name: Any,
-    alias: Any,
-    sample: Any,
+    name: object,
+    alias: object,
+    sample: object,
     formatted: Optional[str],
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Entity(name, alias, sample)
+            unchecked(Entity, name, alias, sample)
     else:
-        entity = Entity(name, alias, sample)
+        entity = unchecked(Entity, name, alias, sample)
         assert entity.name == name
         assert entity.sample == sample
         if formatted is not None:

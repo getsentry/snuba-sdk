@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import asdict
-from typing import Any, Generic, Mapping, Sequence, TypeVar, Union
+from typing import Any, Generic, Mapping, Sequence, TypeVar, Union, override
 
 from snuba_sdk.aliased_expression import AliasedExpression
 from snuba_sdk.column import Column
-from snuba_sdk.conditions import BooleanCondition, Condition, ConditionGroup
+from snuba_sdk.conditions import Condition, ConditionGroup
 from snuba_sdk.expressions import InvalidExpressionError
 from snuba_sdk.formula import (
     PREFIX_ALIASES,
@@ -81,7 +80,7 @@ def _visit_mql_filters(
         for c in filters:
             if isinstance(c, Condition):
                 conditions.append(expression_visitor._visit_condition_mql(c))
-            elif isinstance(c, BooleanCondition):
+            else:
                 conditions.append(expression_visitor._visit_boolean_condition_mql(c))
         # We use by default the `AND` operator as joint operator for printing top level conditions.
         return "{" + " AND ".join(conditions) + "}"
@@ -105,6 +104,7 @@ class TimeseriesMQLPrinter(TimeseriesVisitor[str]):
         self.expression_visitor = expression_visitor or Translation(is_mql=True)
         self.metrics_visitor = metrics_visitor or MetricMQLPrinter()
 
+    @override
     def _combine(
         self,
         timeseries: Timeseries,
@@ -126,20 +126,24 @@ class TimeseriesMQLPrinter(TimeseriesVisitor[str]):
 
         return mql_string
 
+    @override
     def _visit_metric(self, metric: Metric) -> str:
         return self.metrics_visitor.visit(metric)
 
+    @override
     def _visit_aggregate(
         self, aggregate: str, aggregate_params: list[Any] | None
     ) -> str:
         aggregate_params_st = ""
-        if aggregate_params:
+        if aggregate_params is not None and len(aggregate_params) > 0:
             aggregate_params_st = f"({', '.join(self.expression_visitor.visit(p) for p in aggregate_params)})"
         return f"{aggregate}{aggregate_params_st}"
 
+    @override
     def _visit_filters(self, filters: ConditionGroup | None) -> str:
         return _visit_mql_filters(filters, self.expression_visitor)
 
+    @override
     def _visit_groupby(self, groupby: list[Column | AliasedExpression] | None) -> str:
         return _visit_mql_groupby(groupby, self.expression_visitor)
 
@@ -158,7 +162,7 @@ class FormulaMQLPrinter:
         return str(parameter)
 
     def _visit_aggregate_params(self, aggregate_params: list[Any] | None) -> str:
-        if aggregate_params:
+        if aggregate_params is not None and len(aggregate_params) > 0:
             return "(" + ", ".join(str(param) for param in aggregate_params) + ")"
         return ""
 
@@ -177,10 +181,7 @@ class FormulaMQLPrinter:
         # TODO: Formulas currently only support simple math, however in the future they could support
         # arbitrary functions (e.g. failure_rate(sum(...), 50)). In that case, they could be represented
         # as prefix functions.
-        param_strings = []
-        for p in parameters:
-            if isinstance(p, str):
-                param_strings.append(p)
+        param_strings = parameters
         if formula.function_name in PREFIX_TO_INFIX:
             separator = f" {PREFIX_TO_INFIX[formula.function_name]} "
             mql_string = f"({separator.join(param_strings)})"
@@ -203,6 +204,7 @@ class MetricVisitor(ABC, Generic[TVisited]):
 
 
 class MetricMQLPrinter(MetricVisitor[str]):
+    @override
     def visit(self, metric: Metric) -> str:
         if metric.mri is not None:
             return metric.mri
@@ -222,6 +224,7 @@ class RollupVisitor(ABC, Generic[TVisited]):
 
 
 class RollupMQLPrinter(RollupVisitor[Mapping[str, Union[str, int, None]]]):
+    @override
     def visit(self, rollup: Rollup) -> dict[str, str | int | None]:
         return {
             "orderby": rollup.orderby.value if rollup.orderby else None,
@@ -237,6 +240,11 @@ class ScopeVisitor(ABC, Generic[TVisited]):
         raise NotImplementedError
 
 
-class ScopeMQLPrinter(ScopeVisitor[Mapping[str, Union[str, Sequence[int]]]]):
-    def visit(self, scope: MetricsScope) -> dict[str, str | list[int]]:
-        return asdict(scope)
+class ScopeMQLPrinter(ScopeVisitor[Mapping[str, str | Sequence[int] | None]]):
+    @override
+    def visit(self, scope: MetricsScope) -> dict[str, str | list[int] | None]:
+        return {
+            "org_ids": list(scope.org_ids),
+            "project_ids": list(scope.project_ids),
+            "use_case_id": scope.use_case_id,
+        }

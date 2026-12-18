@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 import pytest
 
 from snuba_sdk.column import Column
 from snuba_sdk.conditions import Condition, Op
-from snuba_sdk.formula import ArithmeticOperator, InvalidFormulaError
+from snuba_sdk.formula import ArithmeticOperator, Formula, InvalidFormulaError
 from snuba_sdk.metrics_visitors import FormulaMQLPrinter
 from snuba_sdk.timeseries import Metric, Timeseries
 from tests import formula
@@ -189,7 +189,7 @@ tests = [
 
 @pytest.mark.parametrize("func_wrapper, exception", tests)
 def test_formulas(
-    func_wrapper: Callable[[], Any],
+    func_wrapper: Callable[[], Formula],
     exception: Optional[Exception],
 ) -> None:
     if exception is None:
@@ -324,7 +324,7 @@ TRANSLATOR = FormulaMQLPrinter()
 
 @pytest.mark.parametrize("formula_func, translated, exception", formula_mql_tests)
 def test_formula_translate(
-    formula_func: Callable[[], Any],
+    formula_func: Callable[[], Formula],
     translated: str,
     exception: Optional[Exception],
 ) -> None:

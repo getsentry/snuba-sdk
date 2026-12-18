@@ -72,3 +72,16 @@ def test_snql() -> None:
 
     actual = query.serialize()
     assert " ".join(expected) == actual
+
+
+def test_sequence_rhs_is_not_optimized() -> None:
+    condition_group = [
+        BooleanCondition(
+            BooleanOp.OR,
+            [
+                Condition(Column("transaction"), Op.EQ, ("a", 1)),
+                Condition(Column("transaction"), Op.EQ, ("b", 2)),
+            ],
+        )
+    ]
+    assert OrOptimizer().optimize(condition_group) is None

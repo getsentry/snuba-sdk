@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Mapping, Optional, Sequence, Union
+from typing import Mapping, Optional, Sequence, Union, override
 
 from snuba_sdk.column import Column
 from snuba_sdk.expressions import (
@@ -75,6 +75,7 @@ class Condition(Expression):
     op: Op
     rhs: Optional[Union[Column, CurriedFunction, Function, ScalarType]] = None
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.lhs, (Column, CurriedFunction, Function)):
             raise InvalidConditionError(
@@ -109,6 +110,7 @@ class BooleanCondition(Expression):
     op: BooleanOp
     conditions: ConditionGroup
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.op, BooleanOp):
             raise InvalidConditionError(
@@ -147,7 +149,7 @@ ConditionGroup = Sequence[Union[BooleanCondition, Condition]]
 
 
 def get_first_level_and_conditions(conditions: ConditionGroup) -> ConditionGroup:
-    flattened = []
+    flattened: list[BooleanCondition | Condition] = []
     for cond in conditions:
         if isinstance(cond, And):
             top_level = get_first_level_and_conditions(cond.conditions)

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping, Optional
+from dataclasses import asdict
+from typing import Mapping, Optional
 
 import pytest
 
@@ -9,6 +10,7 @@ from snuba_sdk.expressions import InvalidExpressionError, Totals
 from snuba_sdk.metrics_visitors import RollupMQLPrinter, ScopeMQLPrinter
 from snuba_sdk.orderby import Direction
 from snuba_sdk.timeseries import MetricsScope, Rollup
+from tests import unchecked
 
 rollup_tests = [
     pytest.param(
@@ -138,18 +140,18 @@ TRANSLATOR = RollupMQLPrinter()
     "interval, totals, orderby, granularity, translated, exception", rollup_tests
 )
 def test_rollup(
-    interval: Any,
-    totals: Any,
-    orderby: Any,
-    granularity: Any,
+    interval: object,
+    totals: object,
+    orderby: object,
+    granularity: object,
     translated: Mapping[str, str],
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Rollup(interval, totals, orderby, granularity)
+            unchecked(Rollup, interval, totals, orderby, granularity)
     else:
-        rollup = Rollup(interval, totals, orderby, granularity)
+        rollup = unchecked(Rollup, interval, totals, orderby, granularity)
         assert rollup.interval == interval
         assert TRANSLATOR.visit(rollup) == translated, TRANSLATOR.visit(rollup)
 
@@ -228,18 +230,18 @@ SCOPE_TRANSLATOR = ScopeMQLPrinter()
     "org_ids, project_ids, use_case_id, translated, exception", metric_scope_tests
 )
 def test_metric_scope(
-    org_ids: Any,
-    project_ids: Any,
-    use_case_id: Any,
-    translated: dict[str, Any] | None,
+    org_ids: object,
+    project_ids: object,
+    use_case_id: object,
+    translated: dict[str, object] | None,
     exception: Exception | None,
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            m = MetricsScope(org_ids, project_ids, use_case_id)
+            m = unchecked(MetricsScope, org_ids, project_ids, use_case_id)
             SCOPE_TRANSLATOR.visit(m)
     else:
-        scope = MetricsScope(org_ids, project_ids, use_case_id)
+        scope = unchecked(MetricsScope, org_ids, project_ids, use_case_id)
         assert scope.project_ids == project_ids
         if translated is not None:
             assert SCOPE_TRANSLATOR.visit(scope) == translated, SCOPE_TRANSLATOR.visit(
@@ -247,7 +249,14 @@ def test_metric_scope(
             )
 
         if use_case_id:  # It's not possible to "unset" a use_case_id
-            new_scope = MetricsScope(org_ids, project_ids, None).set_use_case_id(
-                use_case_id
+            new_scope = unchecked(
+                unchecked(MetricsScope, org_ids, project_ids, None).set_use_case_id,
+                use_case_id,
             )
             assert new_scope.use_case_id == use_case_id
+
+
+@pytest.mark.parametrize("use_case_id", [None, "transactions"])
+def test_scope_printer_matches_asdict(use_case_id: str | None) -> None:
+    scope = MetricsScope(org_ids=[1], project_ids=[11, 12], use_case_id=use_case_id)
+    assert SCOPE_TRANSLATOR.visit(scope) == asdict(scope)

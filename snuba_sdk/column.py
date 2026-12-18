@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass, field
-from typing import Optional, Union
+from typing import Optional, Union, override
 
 from snuba_sdk.entity import Entity
 from snuba_sdk.expressions import Expression, InvalidExpressionError
@@ -38,6 +38,7 @@ class Column(Expression):
     subscriptable: Optional[str] = field(init=False, default=None)
     key: Optional[str] = field(init=False, default=None)
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.name, str):
             raise InvalidColumnError(f"column '{self.name}' must be a string")
@@ -49,7 +50,7 @@ class Column(Expression):
         if self.entity is not None:
             if not isinstance(self.entity, Entity):
                 raise InvalidColumnError(f"column '{self.name}' expects an Entity")
-            if not self.entity.alias:
+            if self.entity.alias is None or self.entity.alias == "":
                 raise InvalidColumnError(
                     f"column '{self.name}' expects an Entity with an alias"
                 )
@@ -68,7 +69,11 @@ class Column(Expression):
         if match.data_model is None:
             return
 
-        to_check = self.subscriptable if self.subscriptable else self.name
+        to_check = (
+            self.name
+            if self.subscriptable is None or self.subscriptable == ""
+            else self.subscriptable
+        )
         if not match.data_model.contains(to_check):
             raise InvalidColumnError(
                 f"'{match.name}' does not support the column '{self.name}'"

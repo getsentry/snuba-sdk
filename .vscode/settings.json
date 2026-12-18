@@ -16,13 +16,10 @@
     "files.insertFinalNewline": true,
 
     "[python]": {
-      "editor.formatOnSave": true
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "charliermarsh.ruff"
     },
 
-    "python.linting.mypyEnabled": true,
-    "python.linting.mypyArgs": ["--strict"],
-    "python.linting.flake8Enabled": true,
-    "python.formatting.provider": "black",
     // test discovery is sluggish and the UI around running
     // tests is often in your way and misclicked
     "python.testing.pytestEnabled": false,

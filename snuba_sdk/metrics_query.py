@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any
+from typing import Any, override
 
 from snuba_sdk.expressions import Extrapolate, Limit, Offset
 from snuba_sdk.formula import Formula
@@ -38,7 +38,7 @@ class MetricsQuery(BaseQuery):
     extrapolate: Extrapolate | None = None
     indexer_mappings: dict[str, str | int] | None = None
 
-    def _replace(self, field: str, value: Any) -> MetricsQuery:
+    def _replace(self, field: str, value: object) -> MetricsQuery:
         new = replace(self, **{field: value})
         return new
 
@@ -83,18 +83,22 @@ class MetricsQuery(BaseQuery):
     ) -> MetricsQuery:
         return self._replace("indexer_mappings", indexer_mappings)
 
+    @override
     def validate(self) -> None:
         Validator().visit(self)
 
+    @override
     def __str__(self) -> str:
         result = MQL_PRINTER.visit(self)
         return json.dumps(result, indent=4)
 
+    @override
     def print(self) -> str:
         self.validate()
         result = MQL_PRINTER.visit(self)
         return json.dumps(result, indent=4)
 
+    @override
     def serialize(self) -> str | dict[str, Any]:
         self.validate()
         self._optimize()

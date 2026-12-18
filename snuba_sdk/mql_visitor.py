@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import asdict
 from datetime import datetime
-from typing import Any, Mapping
+from typing import Any, Mapping, override
 
 from snuba_sdk import metrics_query as main
 from snuba_sdk.expressions import Extrapolate, Limit, Offset
@@ -55,7 +55,9 @@ class MQLVisitor(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def _visit_scope(self, scope: MetricsScope | None) -> dict[str, str | list[int]]:
+    def _visit_scope(
+        self, scope: MetricsScope | None
+    ) -> dict[str, str | list[int] | None]:
         raise NotImplementedError
 
     @abstractmethod
@@ -85,6 +87,7 @@ class MQLPrinter(MQLVisitor):
         self.rollup_visitor = RollupMQLPrinter()
         self.scope_visitor = ScopeMQLPrinter()
 
+    @override
     def _combine(
         self, query: main.MetricsQuery, returns: Mapping[str, Any]
     ) -> dict[str, Any]:
@@ -105,6 +108,7 @@ class MQLPrinter(MQLVisitor):
             "mql_context": asdict(mql_context),
         }
 
+    @override
     def _visit_query(self, query: Timeseries | Formula | str | None) -> str:
         if query is None:
             raise InvalidMetricsQueryError("MetricQuery.query must not be None")
@@ -116,39 +120,49 @@ class MQLPrinter(MQLVisitor):
             query = parse_mql(query)
             return self._visit_query(query)
 
+    @override
     def _visit_start(self, start: datetime | None) -> str:
         if start is None:
             raise InvalidMetricsQueryError("MetricQuery.start must not be None")
 
         return start.isoformat()
 
+    @override
     def _visit_end(self, end: datetime | None) -> str:
         if end is None:
             raise InvalidMetricsQueryError("MetricQuery.end must not be None")
 
         return end.isoformat()
 
+    @override
     def _visit_rollup(self, rollup: Rollup | None) -> dict[str, str | int | None]:
         if rollup is None:
             raise InvalidMetricsQueryError("MetricQuery.rollup must not be None")
 
         return self.rollup_visitor.visit(rollup)
 
-    def _visit_scope(self, scope: MetricsScope | None) -> dict[str, str | list[int]]:
+    @override
+    def _visit_scope(
+        self, scope: MetricsScope | None
+    ) -> dict[str, str | list[int] | None]:
         if scope is None:
             raise InvalidMetricsQueryError("MetricQuery.scope must not be None")
 
         return self.scope_visitor.visit(scope)
 
+    @override
     def _visit_limit(self, limit: Limit | None) -> int | None:
         return limit.limit if limit is not None else None
 
+    @override
     def _visit_offset(self, offset: Offset | None) -> int | None:
         return offset.offset if offset is not None else None
 
+    @override
     def _visit_extrapolate(self, extrapolate: Extrapolate | None) -> bool | None:
         return extrapolate.extrapolate if extrapolate is not None else None
 
+    @override
     def _visit_indexer_mappings(
         self, indexer_mappings: dict[str, str | int]
     ) -> dict[str, str | int]:

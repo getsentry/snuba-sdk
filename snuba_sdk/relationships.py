@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, MutableMapping, Sequence
+from typing import MutableMapping, Sequence, override
 
 from snuba_sdk.entity import Entity
 from snuba_sdk.expressions import Expression, InvalidExpressionError
@@ -31,8 +31,9 @@ class Relationship(Expression):
     name: str
     rhs: Entity
 
+    @override
     def validate(self) -> None:
-        def valid_entity(e: Any) -> None:
+        def valid_entity(e: object) -> None:
             if not isinstance(e, Entity):
                 raise InvalidExpressionError(f"'{e}' must be an Entity")
             elif e.alias is None:
@@ -81,6 +82,7 @@ class Join(Expression):
             entities.add(rel.rhs)
         return entities
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.relationships, (list, tuple)) or not self.relationships:
             raise InvalidExpressionError("Join must have at least one Relationship")

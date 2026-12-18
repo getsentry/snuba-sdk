@@ -1,7 +1,8 @@
-from typing import Any, Mapping, Sequence
+from typing import Mapping, Sequence
 
 import pytest
 
+from snuba_sdk.expressions import InvalidExpressionError
 from snuba_sdk.legacy import json_to_snql
 
 tests = [
@@ -297,7 +298,7 @@ tests = [
 
 
 @pytest.mark.parametrize("json_body, clauses", tests)
-def test_json_to_snuba(json_body: Mapping[str, Any], clauses: Sequence[str]) -> None:
+def test_json_to_snuba(json_body: Mapping[str, object], clauses: Sequence[str]) -> None:
     request = json_to_snql(json_body, "sessions")
     request.validate()
     assert request.app_id == "legacy"
@@ -316,9 +317,9 @@ def test_json_to_snuba(json_body: Mapping[str, Any], clauses: Sequence[str]) -> 
     for fc in flag_clauses:
         flag, val = fc.replace("-- ", "").split(": ", 1)
         if flag == "DATASET":
-            assert (
-                request.dataset == val
-            ), f"expected dataset {val} not {request.dataset}"
+            assert request.dataset == val, (
+                f"expected dataset {val} not {request.dataset}"
+            )
             continue
 
         flags_expected[flag.lower()] = val
@@ -716,7 +717,7 @@ sentry_tests = [
 
 @pytest.mark.parametrize("json_body, clauses", sentry_tests)
 def test_json_to_snuba_for_sessions(
-    json_body: Mapping[str, Any], clauses: Sequence[str]
+    json_body: Mapping[str, object], clauses: Sequence[str]
 ) -> None:
     request = json_to_snql(json_body, "sessions")
     request.validate()
@@ -736,9 +737,9 @@ def test_json_to_snuba_for_sessions(
     for fc in flag_clauses:
         flag, val = fc.replace("-- ", "").split(": ", 1)
         if flag == "DATASET":
-            assert (
-                request.dataset == val
-            ), f"expected dataset {val} not {request.dataset}"
+            assert request.dataset == val, (
+                f"expected dataset {val} not {request.dataset}"
+            )
             continue
 
         flags_expected[flag.lower()] = val
@@ -751,3 +752,16 @@ def test_json_to_snuba_for_sessions(
             continue  # this is tested separately
         assert flag in flags_expected
         assert str(value) == flags_expected[flag]
+
+
+def test_json_to_snuba_rejects_non_expression_orderby() -> None:
+    body = {
+        "dataset": "events",
+        "project": 1,
+        "selected_columns": ["event_id"],
+        "from_date": "2021-01-01T00:00:00",
+        "to_date": "2021-01-02T00:00:00",
+        "orderby": ["timestamp", 5],
+    }
+    with pytest.raises(InvalidExpressionError):
+        json_to_snql(body, "events")

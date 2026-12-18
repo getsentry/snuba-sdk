@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 import pytest
 
@@ -9,8 +9,8 @@ from snuba_sdk.aliased_expression import AliasedExpression
 from snuba_sdk.column import Column
 from snuba_sdk.conditions import Condition, Op, Or
 from snuba_sdk.metrics_visitors import MetricMQLPrinter, TimeseriesMQLPrinter
-from snuba_sdk.timeseries import InvalidTimeseriesError, Metric
-from tests import timeseries
+from snuba_sdk.timeseries import InvalidTimeseriesError, Metric, Timeseries
+from tests import timeseries, unchecked
 
 metric_tests = [
     pytest.param(
@@ -97,19 +97,19 @@ METRIC_PRINTER = MetricMQLPrinter()
 
 @pytest.mark.parametrize("public_name, mri, mid, translated, exception", metric_tests)
 def test_metric(
-    public_name: Any,
-    mri: Any,
-    mid: Any,
+    public_name: object,
+    mri: object,
+    mid: object,
     translated: str | None,
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Metric(public_name, mri, mid)
+            unchecked(Metric, public_name, mri, mid)
     else:
-        metric = Metric(public_name, mri, mid)
+        metric = unchecked(Metric, public_name, mri, mid)
         assert metric.id == mid
-        if translated:
+        if translated is not None:
             assert METRIC_PRINTER.visit(metric) == translated, METRIC_PRINTER.visit(
                 metric
             )
@@ -289,7 +289,7 @@ TRANSLATOR = TimeseriesMQLPrinter()
 
 @pytest.mark.parametrize("func_wrapper, translated, exception", timeseries_tests)
 def test_timeseries(
-    func_wrapper: Callable[[], Any],
+    func_wrapper: Callable[[], Timeseries],
     translated: str | None,
     exception: Exception | None,
 ) -> None:

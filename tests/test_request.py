@@ -16,6 +16,7 @@ from snuba_sdk.query_visitors import InvalidQueryError
 from snuba_sdk.request import Flags, InvalidFlagError, InvalidRequestError, Request
 from snuba_sdk.storage import Storage
 from snuba_sdk.timeseries import Metric, MetricsScope, Rollup, Timeseries
+from tests import unchecked
 
 NOW = datetime(2021, 1, 2, 3, 4, 5, 6, timezone.utc)
 BASIC_QUERY = (
@@ -204,7 +205,7 @@ tests = [
         "default",
         {"organization_id": 1, "referrer": "default"},
         BASIC_QUERY,
-        Flags(consistent=1),  # type: ignore
+        unchecked(Flags, consistent=1),
         "s/g",
         None,
         InvalidFlagError("consistent must be a boolean"),
@@ -249,3 +250,19 @@ def test_request_set_methods() -> None:
     request.validate()
     assert request.query == BASIC_QUERY.set_select([Column("trace_id")])
     assert request.flags is not None and request.flags.consistent is False
+
+
+def test_request_without_flags() -> None:
+    query = (
+        Query(Entity("events"))
+        .set_select([Column("event_id")])
+        .set_where([Condition(Column("timestamp"), Op.GT, NOW)])
+    )
+    request = unchecked(
+        Request, "events", "default", query, None, tenant_ids={"referrer": "r"}
+    )
+    request.validate()
+    assert (
+        request.to_dict()
+        == Request("events", "default", query, tenant_ids={"referrer": "r"}).to_dict()
+    )

@@ -1,5 +1,5 @@
 import re
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 import pytest
 
@@ -101,7 +101,7 @@ TRANSLATOR = Translation()
 
 @pytest.mark.parametrize("cond_wrapper, valid, translated, exception", tests)
 def test_conditions(
-    cond_wrapper: Callable[[], Any],
+    cond_wrapper: Callable[[], Condition],
     valid: Optional[Condition],
     translated: Optional[str],
     exception: Optional[Exception],
@@ -232,7 +232,7 @@ boolean_tests = [
 
 @pytest.mark.parametrize("cond_wrapper, valid, translated, exception", boolean_tests)
 def test_boolean_condition(
-    cond_wrapper: Callable[[], Any],
+    cond_wrapper: Callable[[], Condition],
     valid: Optional[BooleanCondition],
     translated: Optional[str],
     exception: Optional[Exception],

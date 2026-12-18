@@ -1,10 +1,11 @@
 import re
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 
-from snuba_sdk.storage import Storage, InvalidStorageError
+from snuba_sdk.storage import InvalidStorageError, Storage
 from snuba_sdk.visitors import Translation
+from tests import unchecked
 
 TRANSLATOR = Translation()
 
@@ -35,16 +36,16 @@ tests = [
 
 @pytest.mark.parametrize("name, sample, formatted, exception", tests)
 def test_storage(
-    name: Any,
-    sample: Any,
+    name: object,
+    sample: object,
     formatted: Optional[str],
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Storage(name, sample)
+            unchecked(Storage, name, sample)
     else:
-        storage = Storage(name, sample)
+        storage = unchecked(Storage, name, sample)
         assert storage.name == name
         assert storage.sample == sample
         if formatted is not None:
