@@ -4,7 +4,7 @@ import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any, Optional, Sequence, Union
+from typing import Any, Optional, Sequence, Union, override
 
 
 class InvalidExpressionError(Exception):
@@ -58,14 +58,14 @@ def list_type(vals: Sequence[Any], type_classes: Sequence[Any]) -> bool:
     )
 
 
-def is_literal(value: Any) -> bool:
+def is_literal(value: object) -> bool:
     """
     Allow simple scalar types but not lists/tuples.
     """
     return isinstance(value, tuple(Scalar))
 
 
-def is_scalar(value: Any) -> bool:
+def is_scalar(value: object) -> bool:
     if isinstance(value, tuple(Scalar)):
         return True
     elif isinstance(value, (tuple, list)):
@@ -91,6 +91,7 @@ def _validate_int_literal(
 class Limit(Expression):
     limit: int
 
+    @override
     def validate(self) -> None:
         _validate_int_literal("limit", self.limit, 1, 10000)
 
@@ -99,6 +100,7 @@ class Limit(Expression):
 class Offset(Expression):
     offset: int
 
+    @override
     def validate(self) -> None:
         _validate_int_literal("offset", self.offset, 0, None)
 
@@ -107,6 +109,7 @@ class Offset(Expression):
 class Granularity(Expression):
     granularity: int
 
+    @override
     def validate(self) -> None:
         _validate_int_literal("granularity", self.granularity, 1, None)
 
@@ -115,6 +118,7 @@ class Granularity(Expression):
 class Totals(Expression):
     totals: bool
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.totals, bool):
             raise InvalidExpressionError("totals must be a boolean")
@@ -124,6 +128,7 @@ class Totals(Expression):
 class Extrapolate(Expression):
     extrapolate: bool
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.extrapolate, bool):
             raise InvalidExpressionError("extrapolate must be a boolean")

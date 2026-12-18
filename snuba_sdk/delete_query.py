@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, List, Union, override
 
 from snuba_sdk.query import BaseQuery
 
@@ -29,6 +29,7 @@ class DeleteQuery(BaseQuery):
     storage_name: str
     column_conditions: Dict[str, List[Union[str, int]]]
 
+    @override
     def validate(self) -> None:
         if self.column_conditions == {}:
             raise InvalidDeleteQueryError("column conditions cannot be empty")
@@ -39,13 +40,16 @@ class DeleteQuery(BaseQuery):
                     f"column condition '{col}' cannot be empty"
                 )
 
+    @override
     def serialize(self) -> Union[str, Dict[str, Any]]:
         # the body of the request
         self.validate()
         return {"columns": self.column_conditions}
 
+    @override
     def print(self) -> str:
         return repr(self)
 
+    @override
     def __repr__(self) -> str:
         return f"DeleteQuery(storage_name={repr(self.storage_name)}, columnsConditions={repr(self.column_conditions)})"

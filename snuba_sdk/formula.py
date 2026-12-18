@@ -61,7 +61,7 @@ class Formula:
                 if param.groupby is not None:
                     groupbys.add(tuple(param.groupby))
 
-                if param.parameters:
+                if param.parameters is not None:
                     stack.extend(param.parameters)
             elif isinstance(param, Timeseries):
                 has_timeseries = True
@@ -94,11 +94,13 @@ class Formula:
                 )
         self.__validate_consistency()
 
-    def _replace(self, field: str, value: Any) -> Formula:
+    def _replace(self, field: str, value: object) -> Formula:
         new = replace(self, **{field: value})
         return new
 
-    def set_parameters(self, parameters: Sequence[FormulaParameterGroup]) -> Formula:
+    def set_parameters(
+        self, parameters: Sequence[FormulaParameterGroup] | None
+    ) -> Formula:
         if parameters is not None and not list_type(
             parameters, (Formula, Timeseries, float, int)
         ):

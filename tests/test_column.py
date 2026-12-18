@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 
 from snuba_sdk.column import Column, InvalidColumnError
 from snuba_sdk.entity import Entity
 from snuba_sdk.visitors import Translation
+from tests import unchecked
 
 tests = [
     pytest.param("valid", ("valid", None, None), "valid", None, id="basic column test"),
@@ -134,15 +135,15 @@ entity_tests = [
 @pytest.mark.parametrize("column_name, entity, translated, exception", entity_tests)
 def test_columns_with_entities(
     column_name: str,
-    entity: Any,
+    entity: object,
     translated: str,
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Column(column_name, entity)
+            unchecked(Column, column_name, entity)
     else:
-        exp = Column(column_name, entity)
+        exp = unchecked(Column, column_name, entity)
         assert exp.name == column_name
         assert exp.entity == entity
         assert TRANSLATOR.visit(exp) == translated

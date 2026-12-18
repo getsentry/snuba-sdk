@@ -1,5 +1,5 @@
 import re
-from typing import Any, Mapping, Sequence
+from typing import Mapping, Sequence
 
 import pytest
 
@@ -11,13 +11,14 @@ from snuba_sdk.expressions import InvalidExpressionError
 from snuba_sdk.function import Function
 from snuba_sdk.query import Query
 from snuba_sdk.query_visitors import InvalidQueryError
+from tests import unchecked
 
 
 def test_invalid_query() -> None:
     with pytest.raises(
         InvalidQueryError, match=re.escape("queries must have a valid Entity")
     ):
-        Query(match="events")  # type: ignore
+        unchecked(Query, match="events")
 
     with pytest.raises(
         InvalidConditionError,
@@ -29,7 +30,14 @@ def test_invalid_query() -> None:
             Query(Entity("events"))
             .set_select([AliasedExpression(Column("transaction"), "tn")])
             .set_where(
-                [Condition(AliasedExpression(Column("project_id"), "pi"), Op.IN, (1,))]  # type: ignore
+                [
+                    unchecked(
+                        Condition,
+                        AliasedExpression(Column("project_id"), "pi"),
+                        Op.IN,
+                        (1,),
+                    )
+                ]
             )
         )
 
@@ -37,7 +45,7 @@ def test_invalid_query() -> None:
 def test_invalid_query_set() -> None:
     query = Query(Entity("events"))
 
-    tests: Mapping[str, Sequence[Any]] = {
+    tests: Mapping[str, Sequence[object]] = {
         "match": (0, "0 must be a valid Entity"),
         "select": (
             (0, [], [0]),
@@ -55,36 +63,36 @@ def test_invalid_query_set() -> None:
 
     match, err = tests["match"]
     with pytest.raises(InvalidQueryError, match=re.escape(err)):
-        query.set_match(match)
+        unchecked(query.set_match, match)
 
     for val in tests["select"][0]:
         with pytest.raises(InvalidQueryError, match=re.escape(tests["select"][1])):
-            query.set_select(val)
+            unchecked(query.set_select, val)
 
     for val in tests["groupby"][0]:
         with pytest.raises(InvalidQueryError, match=re.escape(tests["groupby"][1])):
-            query.set_groupby(val)
+            unchecked(query.set_groupby, val)
 
     for val in tests["where"][0]:
         with pytest.raises(InvalidQueryError, match=re.escape(tests["where"][1])):
-            query.set_where(val)
+            unchecked(query.set_where, val)
 
     for val in tests["having"][0]:
         with pytest.raises(InvalidQueryError, match=re.escape(tests["having"][1])):
-            query.set_having(val)
+            unchecked(query.set_having, val)
 
     for val in tests["orderby"][0]:
         with pytest.raises(InvalidQueryError, match=re.escape(tests["orderby"][1])):
-            query.set_orderby(val)
+            unchecked(query.set_orderby, val)
 
     with pytest.raises(InvalidQueryError, match=re.escape(tests["limitby"][1])):
-        query.set_limitby(tests["limitby"][0])
+        unchecked(query.set_limitby, tests["limitby"][0])
 
     with pytest.raises(InvalidExpressionError, match=re.escape(tests["limit"][1])):
         query.set_limit(tests["limit"][0])
 
     with pytest.raises(InvalidExpressionError, match=re.escape(tests["offset"][1])):
-        query.set_offset(tests["offset"][0])
+        unchecked(query.set_offset, tests["offset"][0])
 
     with pytest.raises(
         InvalidExpressionError, match=re.escape(tests["granularity"][1])

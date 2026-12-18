@@ -1,7 +1,16 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Generic, Mapping, Optional, Sequence, Set, TypeVar, Union
+from typing import (
+    Generic,
+    Mapping,
+    Optional,
+    Sequence,
+    Set,
+    TypeVar,
+    Union,
+    override,
+)
 
 # Import the module to avoid circular imports.
 from snuba_sdk import query as main
@@ -35,7 +44,7 @@ def is_aggregate(
     if function.parameters is not None:
         for param in function.parameters:
             if (
-                aggregate_aliases
+                aggregate_aliases is not None
                 and isinstance(param, Column)
                 and param.name in aggregate_aliases
             ):
@@ -135,6 +144,7 @@ class Printer(QueryVisitor[str]):
         self.pretty = pretty
         self.is_inner = is_inner
 
+    @override
     def visit(self, query: main.Query) -> str:
         if isinstance(query.match, Join):
             with entity_aliases(self.translator):
@@ -142,6 +152,7 @@ class Printer(QueryVisitor[str]):
 
         return super().visit(query)
 
+    @override
     def _combine(self, query: main.Query, returns: Mapping[str, str]) -> str:
         clause_order = query.get_fields()
         separator = "\n" if (self.pretty and not self.is_inner) else " "
@@ -153,6 +164,7 @@ class Printer(QueryVisitor[str]):
 
         return formatted
 
+    @override
     def _visit_match(self, match: Union[Entity, Storage, Join, main.Query]) -> str:
         if isinstance(match, (Entity, Storage, Join)):
             return f"MATCH {self.translator.visit(match)}"
@@ -163,60 +175,71 @@ class Printer(QueryVisitor[str]):
         subquery = translator.visit(match)
         return "MATCH { %s }" % subquery
 
+    @override
     def _visit_select(
         self, select: Optional[Sequence[main.SelectableExpression]]
     ) -> str:
-        if select:
+        if select is not None and len(select) > 0:
             return f"SELECT {', '.join(self.translator.visit(s) for s in select)}"
         return ""
 
+    @override
     def _visit_groupby(
         self, groupby: Optional[Sequence[main.SelectableExpression]]
     ) -> str:
-        if groupby:
+        if groupby is not None and len(groupby) > 0:
             return f"BY {', '.join(self.translator.visit(g) for g in groupby)}"
         return ""
 
+    @override
     def _visit_array_join(self, array_join: Optional[Sequence[Column]]) -> str:
-        if array_join:
+        if array_join is not None and len(array_join) > 0:
             return f"ARRAY JOIN {', '.join(self.translator.visit(col) for col in array_join)}"
         return ""
 
+    @override
     def _visit_where(self, where: Optional[ConditionGroup]) -> str:
-        if where:
+        if where is not None and len(where) > 0:
             return f"WHERE {' AND '.join(self.translator.visit(w) for w in where)}"
         return ""
 
+    @override
     def _visit_having(self, having: Optional[ConditionGroup]) -> str:
-        if having:
+        if having is not None and len(having) > 0:
             return f"HAVING {' AND '.join(self.translator.visit(h) for h in having)}"
         return ""
 
+    @override
     def _visit_orderby(self, orderby: Optional[Sequence[OrderBy]]) -> str:
-        if orderby:
+        if orderby is not None and len(orderby) > 0:
             return f"ORDER BY {', '.join(self.translator.visit(o) for o in orderby)}"
         return ""
 
+    @override
     def _visit_limitby(self, limitby: Optional[LimitBy]) -> str:
         if limitby is not None:
             return f"LIMIT {self.translator.visit(limitby)}"
         return ""
 
+    @override
     def _visit_limit(self, limit: Optional[Limit]) -> str:
         if limit is not None:
             return f"LIMIT {self.translator.visit(limit)}"
         return ""
 
+    @override
     def _visit_offset(self, offset: Optional[Offset]) -> str:
         if offset is not None:
             return f"OFFSET {self.translator.visit(offset)}"
         return ""
 
+    @override
     def _visit_granularity(self, granularity: Optional[Granularity]) -> str:
         if granularity is not None:
             return f"GRANULARITY {self.translator.visit(granularity)}"
         return ""
 
+    @override
     def _visit_totals(self, totals: Optional[Totals]) -> str:
         if totals is not None:
             return f"TOTALS {self.translator.visit(totals)}"
@@ -224,9 +247,10 @@ class Printer(QueryVisitor[str]):
 
 
 class ExpressionSearcher(QueryVisitor[Set[Expression]]):
-    def __init__(self, exp_type: Any) -> None:
+    def __init__(self, exp_type: type[Expression]) -> None:
         self.expression_finder = ExpressionFinder(exp_type)
 
+    @override
     def _combine(
         self, query: main.Query, returns: Mapping[str, set[Expression]]
     ) -> set[Expression]:
@@ -235,54 +259,66 @@ class ExpressionSearcher(QueryVisitor[Set[Expression]]):
             found |= ret
         return found
 
+    @override
     def _visit_match(self, match: Union[Entity, Join, main.Query]) -> set[Expression]:
         if isinstance(match, (Entity, Join)):
             return self.expression_finder.visit(match)
         return set()
 
     def __aggregate(self, terms: Optional[Sequence[Expression]]) -> set[Expression]:
-        found = set()
-        if terms:
+        found: set[Expression] = set()
+        if terms is not None:
             for t in terms:
                 found |= self.expression_finder.visit(t)
         return found
 
+    @override
     def _visit_select(
         self, select: Optional[Sequence[main.SelectableExpression]]
     ) -> set[Expression]:
         return self.__aggregate(select)
 
+    @override
     def _visit_groupby(
         self, groupby: Optional[Sequence[main.SelectableExpression]]
     ) -> set[Expression]:
         return self.__aggregate(groupby)
 
+    @override
     def _visit_array_join(
         self, array_join: Optional[Sequence[Column]]
     ) -> set[Expression]:
         return self.__aggregate(array_join)
 
+    @override
     def _visit_where(self, where: Optional[ConditionGroup]) -> set[Expression]:
         return self.__aggregate(where)
 
+    @override
     def _visit_having(self, having: Optional[ConditionGroup]) -> set[Expression]:
         return self.__aggregate(having)
 
+    @override
     def _visit_orderby(self, orderby: Optional[Sequence[OrderBy]]) -> set[Expression]:
         return self.__aggregate(orderby)
 
+    @override
     def _visit_limitby(self, limitby: Optional[LimitBy]) -> set[Expression]:
         return self.expression_finder.visit(limitby) if limitby else set()
 
+    @override
     def _visit_limit(self, limit: Optional[Limit]) -> set[Expression]:
         return self.expression_finder.visit(limit) if limit else set()
 
+    @override
     def _visit_offset(self, offset: Optional[Offset]) -> set[Expression]:
         return self.expression_finder.visit(offset) if offset else set()
 
+    @override
     def _visit_granularity(self, granularity: Optional[Granularity]) -> set[Expression]:
         return self.expression_finder.visit(granularity) if granularity else set()
 
+    @override
     def _visit_totals(self, totals: Optional[Totals]) -> set[Expression]:
         return self.expression_finder.visit(totals) if totals else set()
 
@@ -292,15 +328,21 @@ class Validator(QueryVisitor[None]):
         super().__init__()
         self.column_finder = ExpressionSearcher(Column)
 
+    @override
     def _combine(self, query: main.Query, returns: Mapping[str, None]) -> None:
         validate_match(query, self.column_finder)
 
         if query.select is None or len(query.select) == 0:
             raise InvalidQueryError("query must have at least one expression in select")
 
-        if query.totals and query.totals.totals and not query.groupby:
+        if (
+            query.totals
+            and query.totals.totals
+            and (query.groupby is None or len(query.groupby) == 0)
+        ):
             raise InvalidQueryError("totals is only valid with a groupby")
 
+    @override
     def _visit_match(self, match: Union[Entity, Storage, Join, main.Query]) -> None:
         match.validate()
 
@@ -309,39 +351,50 @@ class Validator(QueryVisitor[None]):
             for v in values:
                 v.validate()
 
+    @override
     def _visit_select(
         self, select: Optional[Sequence[main.SelectableExpression]]
     ) -> None:
         self.__list_validate(select)
 
+    @override
     def _visit_groupby(
         self, groupby: Optional[Sequence[main.SelectableExpression]]
     ) -> None:
         self.__list_validate(groupby)
 
+    @override
     def _visit_array_join(self, array_join: Optional[Sequence[Column]]) -> None:
         self.__list_validate(array_join)
 
+    @override
     def _visit_where(self, where: Optional[ConditionGroup]) -> None:
         self.__list_validate(where)
 
+    @override
     def _visit_having(self, having: Optional[ConditionGroup]) -> None:
         self.__list_validate(having)
 
+    @override
     def _visit_orderby(self, orderby: Optional[Sequence[OrderBy]]) -> None:
         self.__list_validate(orderby)
 
+    @override
     def _visit_limitby(self, limitby: Optional[LimitBy]) -> None:
         limitby.validate() if limitby is not None else None
 
+    @override
     def _visit_limit(self, limit: Optional[Limit]) -> None:
         limit.validate() if limit is not None else None
 
+    @override
     def _visit_offset(self, offset: Optional[Offset]) -> None:
         offset.validate() if offset is not None else None
 
+    @override
     def _visit_granularity(self, granularity: Optional[Granularity]) -> None:
         granularity.validate() if granularity is not None else None
 
+    @override
     def _visit_totals(self, totals: Optional[Totals]) -> None:
         totals.validate() if totals is not None else None

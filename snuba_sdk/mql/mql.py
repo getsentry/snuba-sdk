@@ -6,7 +6,16 @@ Use `parse_mql()` to parse an MQL string into a MetricsQuery.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence, Union, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Mapping,
+    NoReturn,
+    Sequence,
+    Union,
+    cast,
+    override,
+)
 
 from parsimonious.exceptions import ParseError
 from parsimonious.grammar import Grammar
@@ -16,6 +25,12 @@ from snuba_sdk.column import Column
 from snuba_sdk.conditions import And, BooleanCondition, BooleanOp, Condition, Op, Or
 from snuba_sdk.formula import ArithmeticOperator, Formula
 from snuba_sdk.timeseries import Metric, Timeseries
+
+if TYPE_CHECKING:
+    _NodeVisitor = NodeVisitor[object]
+else:
+    # parsimonious.NodeVisitor is generic only in types-parsimonious.
+    _NodeVisitor = NodeVisitor
 
 
 class InvalidMQLQueryError(Exception):
@@ -135,8 +150,9 @@ def parse_mql(mql: str) -> Timeseries | Formula:
     return result
 
 
-class MQLVisitor(NodeVisitor):  # type: ignore
-    def visit(self, node: Node) -> Any:
+class MQLVisitor(_NodeVisitor):
+    @override
+    def visit(self, node: Node) -> object:
         """Walk a parse tree, transforming it into a MetricsQuery object.
 
         Recursively descend a parse tree, dispatching to the method named after
@@ -148,11 +164,7 @@ class MQLVisitor(NodeVisitor):  # type: ignore
         ...the ``visit_bold()`` method would be called.
         """
         method = getattr(self, "visit_" + node.expr_name, self.generic_visit)
-        try:
-            result = method(node, [self.visit(n) for n in node])
-            return result
-        except Exception as e:
-            raise e
+        return method(node, [self.visit(n) for n in node])
 
     def visit_expression(
         self, node: Node, children: Sequence[Any]
@@ -170,7 +182,7 @@ class MQLVisitor(NodeVisitor):  # type: ignore
 
         return cast(Union[Formula, Timeseries, float, int, str], term_left)
 
-    def visit_expr_op(self, node: Node, children: Sequence[Any]) -> Any:
+    def visit_expr_op(self, node: Node, children: Sequence[Any]) -> str:
         return EXPRESSION_OPERATORS[node.text]
 
     def visit_term(
@@ -190,7 +202,7 @@ class MQLVisitor(NodeVisitor):  # type: ignore
 
         return cast(Union[Formula, Timeseries, float, int, str], unary_left)
 
-    def visit_term_op(self, node: Node, children: Sequence[Any]) -> Any:
+    def visit_term_op(self, node: Node, children: Sequence[Any]) -> str:
         return TERM_OPERATORS[node.text]
 
     def visit_unary(
@@ -211,7 +223,7 @@ class MQLVisitor(NodeVisitor):  # type: ignore
 
         return cast(Union[Formula, Timeseries, float, int, str], coefficient)
 
-    def visit_unary_op(self, node: Node, children: Sequence[Any]) -> Any:
+    def visit_unary_op(self, node: Node, children: Sequence[Any]) -> str:
         return UNARY_OPERATORS[node.text]
 
     def visit_coefficient(
@@ -255,10 +267,10 @@ class MQLVisitor(NodeVisitor):  # type: ignore
         self, children: Sequence[Any], operator: BooleanOp
     ) -> Union[Condition, BooleanCondition]:
         first, zero_or_more_others, *_ = children
-        filters: Sequence[Union[Condition, BooleanCondition]] = [
-            first,
-            *(v for _, _, _, v in zero_or_more_others),
-        ]
+        filters: list[Condition | BooleanCondition] = []
+        for f in [first, *(v for _, _, _, v in zero_or_more_others)]:
+            assert isinstance(f, (Condition, BooleanCondition))
+            filters.append(f)
         if len(filters) == 1:
             return filters[0]
         else:
@@ -335,10 +347,19 @@ class MQLVisitor(NodeVisitor):  # type: ignore
             target = target.set_groupby(group_by)
         return target
 
-    def visit_group_by(self, node: Node, children: Sequence[Any]) -> Any:
+    def visit_group_by(
+        self, node: Node, children: Sequence[Any]
+    ) -> Column | list[Column]:
         *_, group_by = children
         group_by_name = group_by[0]
-        return group_by_name
+        if isinstance(group_by_name, Column):
+            return group_by_name
+        assert isinstance(group_by_name, list)
+        columns: list[Column] = []
+        for column in group_by_name:
+            assert isinstance(column, Column)
+            columns.append(column)
+        return columns
 
     def visit_condition_op(self, node: Node, children: Sequence[Any]) -> Op:
         return Op(node.text)
@@ -399,9 +420,13 @@ class MQLVisitor(NodeVisitor):  # type: ignore
 
     def visit_group_by_name_tuple(
         self, node: Node, children: Sequence[Any]
-    ) -> Sequence[str]:
+    ) -> list[Column]:
         _, _, first, zero_or_more_others, _, _ = children
-        return [first, *(v for _, _, _, v in zero_or_more_others)]
+        columns: list[Column] = []
+        for column in [first, *(v for _, _, _, v in zero_or_more_others)]:
+            assert isinstance(column, Column)
+            columns.append(column)
+        return columns
 
     def visit_target(
         self, node: Node, children: Sequence[Any]
@@ -418,7 +443,7 @@ class MQLVisitor(NodeVisitor):  # type: ignore
         assert isinstance(target, (Timeseries, Formula))
         return target
 
-    def visit_variable(self, node: Node, children: Sequence[Any]) -> Any:
+    def visit_variable(self, node: Node, children: Sequence[Any]) -> NoReturn:
         raise InvalidMQLQueryError("Variables are not supported yet")
 
     def visit_nested_expression(
@@ -550,10 +575,12 @@ class MQLVisitor(NodeVisitor):  # type: ignore
         self, node: Node, children: Sequence[Any]
     ) -> list[str | int | float]:
         agg_params, param = children
-        if param is not None:
-            agg_params.append(param)
         assert isinstance(agg_params, list)
-        return agg_params
+        params: list[str | int | float] = []
+        for p in [*agg_params] if param is None else [*agg_params, param]:
+            assert isinstance(p, (str, int, float))
+            params.append(p)
+        return params
 
     def visit_aggregate_name(self, node: Node, children: Sequence[Any]) -> str:
         return node.text
@@ -587,9 +614,10 @@ class MQLVisitor(NodeVisitor):  # type: ignore
     def visit_identifier(self, node: Node, children: Sequence[Any]) -> str:
         return node.text
 
-    def generic_visit(self, node: Node, children: Sequence[Any]) -> Any:
+    @override
+    def generic_visit(self, node: Node, visited_children: Sequence[Any]) -> object:
         """The generic visit method."""
-        return children
+        return visited_children
 
 
 @dataclass

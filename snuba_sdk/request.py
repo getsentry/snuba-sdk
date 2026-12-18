@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass, field, fields
-from typing import Mapping
+from typing import Mapping, override
 
 from snuba_sdk.delete_query import DeleteQuery
 from snuba_sdk.metrics_query import MetricsQuery
@@ -70,12 +70,11 @@ class Request:
             raise InvalidRequestError("Request must have a `tenant_ids` dictionary")
 
         self.query.validate()
-        if self.flags is not None:
-            self.flags.validate()
+        self.flags.validate()
 
     def to_dict(self) -> dict[str, object]:
         self.validate()
-        flags = self.flags.to_dict() if self.flags is not None else {}
+        flags = self.flags.to_dict()
 
         mql_context = None
         if isinstance(self.query, MetricsQuery):
@@ -118,6 +117,7 @@ class Request:
         # It will be removed in a future version.
         return json.dumps(self.to_dict())
 
+    @override
     def __str__(self) -> str:
         return self.serialize()
 

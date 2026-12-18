@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, fields, replace
-from typing import Any, Optional, Sequence, Union
+from dataclasses import dataclass, fields, is_dataclass, replace
+from typing import Any, Optional, Sequence, Union, override
 
 from snuba_sdk.aliased_expression import AliasedExpression
 from snuba_sdk.column import Column
@@ -47,6 +47,7 @@ class BaseQuery(ABC):
         raise NotImplementedError
 
     def get_fields(self) -> Sequence[str]:
+        assert is_dataclass(self)
         self_fields = fields(self)  # Verified the order in the Python source
         return tuple(f.name for f in self_fields)
 
@@ -94,7 +95,7 @@ class Query(BaseQuery):
             except Exception as e:
                 raise InvalidQueryError(f"inner query is invalid: {e}") from e
 
-    def _replace(self, field: str, value: Any) -> Query:
+    def _replace(self, field: str, value: object) -> Query:
         new = replace(self, **{field: value})
         return new
 
@@ -163,17 +164,21 @@ class Query(BaseQuery):
     def set_totals(self, totals: bool) -> Query:
         return self._replace("totals", Totals(totals))
 
+    @override
     def validate(self) -> None:
         VALIDATOR.visit(self)
 
+    @override
     def __str__(self) -> str:
         return self.serialize()
 
+    @override
     def serialize(self) -> str:
         self.validate()
         optimized = self._optimize()
         return Printer().visit(optimized)
 
+    @override
     def print(self) -> str:
         self.validate()
         return Printer(pretty=True).visit(self)

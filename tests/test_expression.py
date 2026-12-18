@@ -1,5 +1,5 @@
 import re
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 
@@ -13,6 +13,7 @@ from snuba_sdk.expressions import (
 )
 from snuba_sdk.function import Function
 from snuba_sdk.orderby import Direction, LimitBy, OrderBy
+from tests import unchecked
 
 limit_tests = [
     pytest.param(1, None),
@@ -28,12 +29,12 @@ limit_tests = [
 
 
 @pytest.mark.parametrize("value, exception", limit_tests)
-def test_limit(value: Any, exception: Optional[Exception]) -> None:
+def test_limit(value: object, exception: Optional[Exception]) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Limit(value)
+            unchecked(Limit, value)
     else:
-        assert Limit(value).limit == value
+        assert unchecked(Limit, value).limit == value
 
 
 offset_tests = [
@@ -47,12 +48,12 @@ offset_tests = [
 
 
 @pytest.mark.parametrize("value, exception", offset_tests)
-def test_offset(value: Any, exception: Optional[Exception]) -> None:
+def test_offset(value: object, exception: Optional[Exception]) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Offset(value)
+            unchecked(Offset, value)
     else:
-        assert Offset(value).offset == value
+        assert unchecked(Offset, value).offset == value
 
 
 granularity_tests = [
@@ -65,12 +66,12 @@ granularity_tests = [
 
 
 @pytest.mark.parametrize("value, exception", granularity_tests)
-def test_granularity(value: Any, exception: Optional[Exception]) -> None:
+def test_granularity(value: object, exception: Optional[Exception]) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Granularity(value)
+            unchecked(Granularity, value)
     else:
-        assert Granularity(value).granularity == value
+        assert unchecked(Granularity, value).granularity == value
 
 
 totals_tests = [
@@ -80,12 +81,12 @@ totals_tests = [
 
 
 @pytest.mark.parametrize("value, exception", totals_tests)
-def test_totals(value: Any, exception: Optional[Exception]) -> None:
+def test_totals(value: object, exception: Optional[Exception]) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Totals(value)
+            unchecked(Totals, value)
     else:
-        assert Totals(value).totals == value
+        assert unchecked(Totals, value).totals == value
 
 
 orderby_tests = [
@@ -107,12 +108,14 @@ orderby_tests = [
 
 
 @pytest.mark.parametrize("exp, direction, exception", orderby_tests)
-def test_orderby(exp: Any, direction: Any, exception: Optional[Exception]) -> None:
+def test_orderby(
+    exp: object, direction: object, exception: Optional[Exception]
+) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            OrderBy(exp, direction)
+            unchecked(OrderBy, exp, direction)
     else:
-        assert OrderBy(exp, direction)
+        assert unchecked(OrderBy, exp, direction)
 
 
 limitby_tests = [
@@ -143,9 +146,9 @@ limitby_tests = [
 
 
 @pytest.mark.parametrize("column, count, exception", limitby_tests)
-def test_limitby(column: Any, count: Any, exception: Optional[Exception]) -> None:
+def test_limitby(column: object, count: object, exception: Optional[Exception]) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            LimitBy(column, count)
+            unchecked(LimitBy, column, count)
     else:
-        assert LimitBy(column, count).count == count
+        assert unchecked(LimitBy, column, count).count == count

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import types
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 from snuba_sdk.column import Column
 from snuba_sdk.conditions import And, BooleanCondition, Condition, Or
@@ -10,43 +10,50 @@ from snuba_sdk.function import CurriedFunction, Function
 from snuba_sdk.timeseries import Timeseries
 
 
+def unchecked[T](factory: Callable[..., T], *args: object, **kwargs: object) -> T:
+    """Call factory without static argument checks, for tests of runtime validation."""
+    return factory(*args, **kwargs)
+
+
 # Wrappers to lazily build the expressions
-def cond(lhs: Any, op: Any, rhs: Any = None) -> Callable[[], Any]:
+def cond(lhs: object, op: object, rhs: object = None) -> Callable[[], Condition]:
     def to_cond() -> Condition:
-        return Condition(lhs, op, rhs)
+        return unchecked(Condition, lhs, op, rhs)
 
     return to_cond
 
 
-def bool_cond(op: Any, conditions: Any) -> Callable[[], Any]:
+def bool_cond(op: object, conditions: object) -> Callable[[], BooleanCondition]:
     def to_bool() -> BooleanCondition:
-        return BooleanCondition(op, conditions)
+        return unchecked(BooleanCondition, op, conditions)
 
     return to_bool
 
 
-def and_cond(conditions: Any) -> Callable[[], Any]:
+def and_cond(conditions: object) -> Callable[[], And]:
     def to_and() -> And:
-        return And(conditions)
+        return unchecked(And, conditions)
 
     return to_and
 
 
-def or_cond(conditions: Any) -> Callable[[], Any]:
+def or_cond(conditions: object) -> Callable[[], Or]:
     def to_or() -> Or:
-        return Or(conditions)
+        return unchecked(Or, conditions)
 
     return to_or
 
 
-def col(name: Any) -> Callable[[], Any]:
+def col(name: object) -> Callable[[], Column]:
     def to_column() -> Column:
-        return Column(name)
+        return unchecked(Column, name)
 
     return to_column
 
 
-def func(function: Any, parameters: list[Any], alias: Any = None) -> Callable[[], Any]:
+def func(
+    function: object, parameters: list[object], alias: object = None
+) -> Callable[[], Function]:
     def to_func() -> Function:
         params = []
         for param in parameters:
@@ -55,17 +62,17 @@ def func(function: Any, parameters: list[Any], alias: Any = None) -> Callable[[]
             else:
                 params.append(param)
 
-        return Function(function, params, alias)
+        return unchecked(Function, function, params, alias)
 
     return to_func
 
 
 def cur_func(
-    function: Any,
-    initializers: Optional[list[Any]],
-    parameters: list[Any],
-    alias: Any = None,
-) -> Callable[[], Any]:
+    function: object,
+    initializers: Optional[list[object]],
+    parameters: list[object],
+    alias: object = None,
+) -> Callable[[], CurriedFunction]:
     def to_func() -> CurriedFunction:
         initers = None
         if initializers is not None:
@@ -83,19 +90,20 @@ def cur_func(
             else:
                 params.append(param)
 
-        return CurriedFunction(function, initers, params, alias)
+        return unchecked(CurriedFunction, function, initers, params, alias)
 
     return to_func
 
 
 def formula(
-    operator: Any,
-    parameters: Any,
-    filters: Any = None,
-    groupby: Any = None,
-) -> Callable[[], Any]:
+    operator: object,
+    parameters: object,
+    filters: object = None,
+    groupby: object = None,
+) -> Callable[[], Formula]:
     def to_formula() -> Formula:
-        return Formula(
+        return unchecked(
+            Formula,
             function_name=operator,
             parameters=parameters,
             filters=filters,
@@ -106,13 +114,15 @@ def formula(
 
 
 def timeseries(
-    metric: Any,
-    aggregate: Any,
-    aggregate_params: Any = None,
-    filters: Any = None,
-    groupby: Any = None,
-) -> Callable[[], Any]:
+    metric: object,
+    aggregate: object,
+    aggregate_params: object = None,
+    filters: object = None,
+    groupby: object = None,
+) -> Callable[[], Timeseries]:
     def to_timeseries() -> Timeseries:
-        return Timeseries(metric, aggregate, aggregate_params, filters, groupby)
+        return unchecked(
+            Timeseries, metric, aggregate, aggregate_params, filters, groupby
+        )
 
     return to_timeseries

@@ -67,10 +67,10 @@ def test_invalid_scalars() -> None:
         InvalidExpressionError,
         match=re.escape("tuple/array must contain only scalar values"),
     ):
-        translator._stringify_scalar(({"a": 1}, {1, 2, 3}))  # type: ignore
+        translator._stringify_scalar(({"a": 1}, {1, 2, 3}))
 
     with pytest.raises(
         InvalidExpressionError,
         match=re.escape("tuple/array must contain only scalar values"),
     ):
-        translator._stringify_scalar([{"a": 1}, {1, 2, 3}])  # type: ignore
+        translator._stringify_scalar([{"a": 1}, {1, 2, 3}])

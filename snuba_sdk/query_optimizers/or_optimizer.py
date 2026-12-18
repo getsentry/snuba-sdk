@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Union
 
 from snuba_sdk.conditions import (
@@ -7,6 +8,7 @@ from snuba_sdk.conditions import (
     ConditionGroup,
     Op,
 )
+from snuba_sdk.expressions import Expression, ScalarLiteralType
 
 
 class OrOptimizer:
@@ -52,9 +54,8 @@ class OrOptimizer:
             # can't be optimized
             return None
         shared_lhs = curr.lhs
-        rhsides = [curr.rhs]
-        for i in range(1, len(cond.conditions)):
-            curr = cond.conditions[i]
+        rhsides: list[Expression | ScalarLiteralType] = []
+        for curr in cond.conditions:
             if (
                 not isinstance(curr, Condition)
                 or curr.op != Op.EQ
@@ -62,5 +63,10 @@ class OrOptimizer:
             ):
                 # can't be optimized
                 return None
-            rhsides += [curr.rhs]
-        return Condition(shared_lhs, Op.IN, rhsides)  # type: ignore
+            rhs = curr.rhs
+            if rhs is not None and not isinstance(
+                rhs, (Expression, bool, str, bytes, float, int, date)
+            ):
+                return None
+            rhsides.append(rhs)
+        return Condition(shared_lhs, Op.IN, rhsides)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Generic, Mapping, Optional, TypeVar
+from typing import Generic, Mapping, Optional, TypeVar, override
 
 # Import the module to avoid circular imports.
 from snuba_sdk import metrics_query as main
@@ -80,11 +80,13 @@ class MetricsQueryVisitor(ABC, Generic[QVisited]):
 
 
 class Validator(MetricsQueryVisitor[None]):
+    @override
     def _combine(
         self, query: main.MetricsQuery, returns: Mapping[str, None | Mapping[str, None]]
     ) -> None:
         pass
 
+    @override
     def _visit_query(
         self, query: Timeseries | Formula | str | None
     ) -> Mapping[str, None]:
@@ -100,23 +102,26 @@ class Validator(MetricsQueryVisitor[None]):
             try:
                 query = parse_mql(query)
             except Exception as e:
-                raise InvalidMetricsQueryError(f"invalid MQL: {e}")
+                raise InvalidMetricsQueryError(f"invalid MQL: {e}") from e
 
         query.validate()
-        return {}  # Necessary for typing
+        return dict[str, None]()
 
+    @override
     def _visit_start(self, start: datetime | None) -> None:
         if start is None:
             raise InvalidMetricsQueryError("start is required for a metrics query")
         elif not isinstance(start, datetime):
             raise InvalidMetricsQueryError("start must be a datetime")
 
+    @override
     def _visit_end(self, end: datetime | None) -> None:
         if end is None:
             raise InvalidMetricsQueryError("end is required for a metrics query")
         elif not isinstance(end, datetime):
             raise InvalidMetricsQueryError("end must be a datetime")
 
+    @override
     def _visit_rollup(self, rollup: Rollup | None) -> Mapping[str, None]:
         if rollup is None:
             raise InvalidMetricsQueryError("rollup is required for a metrics query")
@@ -129,8 +134,9 @@ class Validator(MetricsQueryVisitor[None]):
             raise InvalidMetricsQueryError("granularity must be set on the rollup")
 
         rollup.validate()
-        return {}
+        return dict[str, None]()
 
+    @override
     def _visit_scope(self, scope: MetricsScope | None) -> None:
         if scope is None:
             raise InvalidMetricsQueryError("scope is required for a metrics query")
@@ -138,6 +144,7 @@ class Validator(MetricsQueryVisitor[None]):
             raise InvalidMetricsQueryError("scope must be a MetricsScope object")
         scope.validate()
 
+    @override
     def _visit_limit(self, limit: Limit | None) -> None:
         if limit is None:
             return
@@ -146,6 +153,7 @@ class Validator(MetricsQueryVisitor[None]):
 
         limit.validate()
 
+    @override
     def _visit_offset(self, offset: Offset | None) -> None:
         if offset is None:
             return
@@ -154,6 +162,7 @@ class Validator(MetricsQueryVisitor[None]):
 
         offset.validate()
 
+    @override
     def _visit_extrapolate(self, extrapolate: Extrapolate | None) -> None:
         if extrapolate is None:
             return
@@ -162,6 +171,7 @@ class Validator(MetricsQueryVisitor[None]):
 
         extrapolate.validate()
 
+    @override
     def _visit_indexer_mappings(
         self, indexer_mappings: dict[str, str | int] | None
     ) -> None:

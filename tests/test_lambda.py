@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 
 from snuba_sdk.column import Column
 from snuba_sdk.function import Function, Identifier, InvalidLambdaError, Lambda
 from snuba_sdk.visitors import Translation
+from tests import unchecked
 
 TRANSLATOR = Translation()
 
@@ -79,14 +80,14 @@ tests = [
     "identifiers, transformation, valid, translated, exception", tests
 )
 def test_lambda(
-    identifiers: list[Any],
-    transformation: Any,
+    identifiers: list[object],
+    transformation: object,
     valid: Optional[Lambda],
     translated: str,
     exception: Optional[Exception],
 ) -> None:
     def verify() -> None:
-        exp = Lambda(identifiers, transformation)
+        exp = unchecked(Lambda, identifiers, transformation)
         assert exp == valid
         assert TRANSLATOR.visit(exp) == translated
 

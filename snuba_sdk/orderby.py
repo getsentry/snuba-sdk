@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Optional, Sequence, Union
+from typing import Optional, Sequence, Union, override
 
 from snuba_sdk.column import Column
 from snuba_sdk.expressions import Expression, InvalidExpressionError
@@ -17,6 +17,7 @@ class OrderBy(Expression):
     exp: Union[Column, CurriedFunction, Function]
     direction: Direction
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.exp, (Column, CurriedFunction, Function)):
             raise InvalidExpressionError(
@@ -27,7 +28,7 @@ class OrderBy(Expression):
 
 
 def validate_sequence_of_type(
-    name: str, val: Any, type: type, minimum_length: Optional[int]
+    name: str, val: object, type: type, minimum_length: Optional[int]
 ) -> None:
     if not isinstance(val, Sequence):
         raise InvalidExpressionError(f"{name}: '{val}' must be a sequence of {type}")
@@ -47,6 +48,7 @@ class LimitBy(Expression):
     columns: Sequence[Column]
     count: int
 
+    @override
     def validate(self) -> None:
         validate_sequence_of_type("LimitBy columns", self.columns, Column, 1)
         if not isinstance(self.count, int) or self.count <= 0 or self.count > 10000:

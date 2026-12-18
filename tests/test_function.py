@@ -1,5 +1,5 @@
 import re
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 import pytest
 
@@ -156,7 +156,7 @@ TRANSLATOR = Translation()
 
 @pytest.mark.parametrize("func_wrapper, valid, translated, exception", tests)
 def test_functions(
-    func_wrapper: Callable[[], Any],
+    func_wrapper: Callable[[], CurriedFunction],
     valid: Optional[Function],
     translated: str,
     exception: Optional[Exception],
@@ -241,7 +241,7 @@ curried_tests = [
 
 @pytest.mark.parametrize("func_wrapper, valid, translated, exception", curried_tests)
 def test_curried_functions(
-    func_wrapper: Callable[[], Any],
+    func_wrapper: Callable[[], CurriedFunction],
     valid: Optional[CurriedFunction],
     translated: str,
     exception: Optional[Exception],

@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from datetime import date, datetime
-from typing import Any, Generator, Generic, Set, TypeVar
+from typing import Generator, Generic, Set, TypeVar, override
 
 from snuba_sdk.aliased_expression import AliasedExpression
 from snuba_sdk.column import Column
@@ -16,7 +16,6 @@ from snuba_sdk.expressions import (
     Limit,
     Offset,
     Scalar,
-    ScalarType,
     Totals,
     is_scalar,
 )
@@ -130,16 +129,16 @@ class ExpressionVisitor(ABC, Generic[TVisited]):
         raise NotImplementedError
 
     @abstractmethod
-    def _visit_scalar(self, value: Any) -> TVisited:
+    def _visit_scalar(self, value: object) -> TVisited:
         raise NotImplementedError
 
 
 class Translation(ExpressionVisitor[str]):
-    def __init__(self, use_entity_aliases: bool = False, is_mql: bool = False):
+    def __init__(self, use_entity_aliases: bool = False, is_mql: bool = False) -> None:
         self.use_entity_aliases = use_entity_aliases
         self.is_mql = is_mql
 
-    def _stringify_scalar(self, value: ScalarType) -> str:
+    def _stringify_scalar(self, value: object) -> str:
         if value is None:
             return "NULL"
         elif isinstance(value, bool):
@@ -188,6 +187,7 @@ class Translation(ExpressionVisitor[str]):
 
         raise InvalidExpressionError(f"'{value}' is not a valid scalar")
 
+    @override
     def _visit_aliased_expression(self, aliased: AliasedExpression) -> str:
         alias_clause = ""
         if aliased.alias is not None:
@@ -195,6 +195,7 @@ class Translation(ExpressionVisitor[str]):
 
         return f"{self.visit(aliased.exp)}{alias_clause}"
 
+    @override
     def _visit_column(self, column: Column) -> str:
         entity_alias_clause = ""
         if column.entity is not None and self.use_entity_aliases:
@@ -202,6 +203,7 @@ class Translation(ExpressionVisitor[str]):
 
         return f"{entity_alias_clause}{column.name}"
 
+    @override
     def _visit_curried_function(self, func: CurriedFunction) -> str:
         alias = "" if func.alias is None else f" AS `{func.alias}`"
         initialize_clause = ""
@@ -230,16 +232,20 @@ class Translation(ExpressionVisitor[str]):
 
         return f"{func.function}{initialize_clause}{param_clause}{alias}"
 
+    @override
     def _visit_identifier(self, ident: Identifier) -> str:
         return f"`{ident.name}`"
 
+    @override
     def _visit_lambda(self, lambda_fn: Lambda) -> str:
         identifiers = ", ".join(f"`{i}`" for i in lambda_fn.identifiers)
         return f"({identifiers}) -> {self.visit(lambda_fn.transformation)}"
 
+    @override
     def _visit_int_literal(self, literal: int) -> str:
         return f"{literal:d}"
 
+    @override
     def _visit_entity(self, entity: Entity) -> str:
         alias_clause = ""
         if entity.alias is not None and self.use_entity_aliases:
@@ -253,6 +259,7 @@ class Translation(ExpressionVisitor[str]):
                 sample_clause = f" SAMPLE {entity.sample:f}"
         return f"({alias_clause}{entity.name}{sample_clause})"
 
+    @override
     def _visit_storage(self, storage: Storage) -> str:
         sample_clause = ""
         if storage.sample is not None:
@@ -262,12 +269,15 @@ class Translation(ExpressionVisitor[str]):
                 sample_clause = f" SAMPLE {storage.sample:f}"
         return f"STORAGE({storage.name}{sample_clause})"
 
+    @override
     def _visit_relationship(self, relationship: Relationship) -> str:
         return f"{self.visit(relationship.lhs)} -[{relationship.name}]-> {self.visit(relationship.rhs)}"
 
+    @override
     def _visit_join(self, join: Join) -> str:
         return ", ".join([self.visit(rel) for rel in join.relationships])
 
+    @override
     def _visit_condition(self, cond: Condition) -> str:
         rhs = None
         if is_unary(cond.op):
@@ -285,7 +295,7 @@ class Translation(ExpressionVisitor[str]):
         for c in cond.conditions:
             if isinstance(c, Condition):
                 conditions.append(self._visit_condition_mql(c))
-            elif isinstance(c, BooleanCondition):
+            else:
                 conditions.append(self._visit_boolean_condition_mql(c))
         op = cond.op.value
         conditions_with_op = f" {op} ".join(conditions)
@@ -310,21 +320,26 @@ class Translation(ExpressionVisitor[str]):
             op = "!"
         return f"{op}{self.visit(cond.lhs)}:{rhs}"
 
+    @override
     def _visit_boolean_condition(self, cond: BooleanCondition) -> str:
         conds = [self.visit(c) for c in cond.conditions]
         cond_str = f" {cond.op.value} ".join(conds)
         return f"({cond_str})"
 
+    @override
     def _visit_orderby(self, orderby: OrderBy) -> str:
         return f"{self.visit(orderby.exp)} {orderby.direction.value}"
 
+    @override
     def _visit_limitby(self, limitby: LimitBy) -> str:
         return f"{limitby.count} BY {','.join(self.visit(column) for column in limitby.columns)}"
 
+    @override
     def _visit_totals(self, totals: bool) -> str:
         return f"{totals}"
 
-    def _visit_scalar(self, value: Any) -> str:
+    @override
+    def _visit_scalar(self, value: object) -> str:
         return self._stringify_scalar(value)
 
 
@@ -336,20 +351,23 @@ def entity_aliases(translator: Translation) -> Generator[None, None, None]:
 
 
 class ExpressionFinder(ExpressionVisitor[Set[Expression]]):
-    def __init__(self, exp_type: Any) -> None:
+    def __init__(self, exp_type: type[Expression]) -> None:
         self.exp_type = exp_type
 
+    @override
     def _visit_aliased_expression(self, aliased: AliasedExpression) -> set[Expression]:
         if isinstance(aliased, self.exp_type):
             return set([aliased])
 
         return self.visit(aliased.exp)
 
+    @override
     def _visit_column(self, column: Column) -> set[Expression]:
         if isinstance(column, self.exp_type):
             return set([column])
         return set()
 
+    @override
     def _visit_curried_function(self, func: CurriedFunction) -> set[Expression]:
         if isinstance(func, self.exp_type):
             return set([func])
@@ -367,12 +385,14 @@ class ExpressionFinder(ExpressionVisitor[Set[Expression]]):
 
         return found
 
+    @override
     def _visit_identifier(self, ident: Identifier) -> set[Expression]:
         if isinstance(ident, self.exp_type):
             return set([ident])
 
         return set()
 
+    @override
     def _visit_lambda(self, lambda_fn: Lambda) -> set[Expression]:
         if isinstance(lambda_fn, self.exp_type):
             return set([lambda_fn])
@@ -382,19 +402,23 @@ class ExpressionFinder(ExpressionVisitor[Set[Expression]]):
 
         return self.visit(lambda_fn.transformation)
 
+    @override
     def _visit_int_literal(self, literal: int) -> set[Expression]:
         return set()
 
+    @override
     def _visit_entity(self, entity: Entity) -> set[Expression]:
         if isinstance(entity, self.exp_type):
             return set([entity])
         return set()
 
+    @override
     def _visit_storage(self, storage: Storage) -> set[Expression]:
         if isinstance(storage, self.exp_type):
             return set([storage])
         return set()
 
+    @override
     def _visit_relationship(self, relationship: Relationship) -> set[Expression]:
         if isinstance(relationship, self.exp_type):
             return set([relationship])
@@ -403,6 +427,7 @@ class ExpressionFinder(ExpressionVisitor[Set[Expression]]):
 
         return set()
 
+    @override
     def _visit_join(self, join: Join) -> set[Expression]:
         if isinstance(join, self.exp_type):
             return set([join])
@@ -411,6 +436,7 @@ class ExpressionFinder(ExpressionVisitor[Set[Expression]]):
 
         return set()
 
+    @override
     def _visit_condition(self, cond: Condition) -> set[Expression]:
         found = self.visit(cond.lhs)
         if not is_unary(cond.op):
@@ -418,26 +444,34 @@ class ExpressionFinder(ExpressionVisitor[Set[Expression]]):
                 found |= self.visit(cond.rhs)
         return found
 
+    @override
     def _visit_boolean_condition(self, cond: BooleanCondition) -> set[Expression]:
         found = set()
         for c in cond.conditions:
             found |= self.visit(c)
         return found
 
+    @override
     def _visit_orderby(self, orderby: OrderBy) -> set[Expression]:
         if isinstance(orderby, self.exp_type):
             return set([orderby])
 
         return self.visit(orderby.exp)
 
+    @override
     def _visit_limitby(self, limitby: LimitBy) -> set[Expression]:
         if isinstance(limitby, self.exp_type):
             return set([limitby])
 
-        return set.union(*[self.visit(column) for column in limitby.columns])
+        found: set[Expression] = set()
+        for column in limitby.columns:
+            found |= self.visit(column)
+        return found
 
+    @override
     def _visit_totals(self, totals: bool) -> set[Expression]:
         return set()
 
-    def _visit_scalar(self, value: Any) -> Set[Expression]:
+    @override
+    def _visit_scalar(self, value: object) -> Set[Expression]:
         return set()

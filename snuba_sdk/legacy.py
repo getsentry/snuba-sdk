@@ -66,7 +66,7 @@ def parse_string(value: str) -> str:
     return value
 
 
-def parse_scalar(value: Any, only_strings: Optional[bool] = False) -> Any:
+def parse_scalar(value: Any, only_strings: bool = False) -> Any:  # noqa: ANN401 - untyped legacy JSON body
     """
     Convert a scalar value into the expected value for the SDK.
 
@@ -77,20 +77,18 @@ def parse_scalar(value: Any, only_strings: Optional[bool] = False) -> Any:
     if isinstance(value, (list, tuple, set)):
         return tuple(map(partial(parse_scalar, only_strings=only_strings), value))
 
-    if isinstance(value, str) and not only_strings:
+    if isinstance(value, str):
+        if only_strings:
+            return parse_string(value)
         try:
-            if not only_strings:
-                date_scalar = parse_datetime(value)
-                return date_scalar
+            return parse_datetime(value)
         except ValueError:
             return parse_string(value)
-    elif isinstance(value, str):
-        return parse_string(value)
 
     return value
 
 
-def parse_exp(value: Any) -> Any:
+def parse_exp(value: Any) -> Any:  # noqa: ANN401 - untyped legacy JSON body
     """
     Takes a legacy expression and converts it to an equivalent SDK Expression.
 
@@ -133,7 +131,7 @@ def parse_exp(value: Any) -> Any:
 
 
 def parse_extension_condition(
-    col: str, values: Any, always_in: bool = False
+    col: str, values: object, always_in: bool = False
 ) -> Optional[Condition]:
     """
     Create an SDK condition using the values passed as extensions in the
@@ -270,7 +268,7 @@ def json_to_snql(body: Mapping[str, Any], entity: str) -> Request:
 
     assert isinstance(query.match, Entity)
     time_column = get_required_time_column(query.match.name)
-    if time_column:
+    if time_column is not None:
         time_cols = (("from_date", Op.GTE), ("to_date", Op.LT))
         for col, op in time_cols:
             date_val = body.get(col)
@@ -332,6 +330,8 @@ def json_to_snql(body: Mapping[str, Any], entity: str) -> Request:
                     part = parse_exp(o.lstrip("-"))
                 else:
                     part = parse_exp(o)
+            else:
+                part = parse_exp(o)
 
             order_bys.append(OrderBy(part, direction))
 

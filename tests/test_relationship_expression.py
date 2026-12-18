@@ -1,5 +1,5 @@
 import re
-from typing import Any, Optional
+from typing import Optional
 
 import pytest
 
@@ -7,6 +7,7 @@ from snuba_sdk.entity import Entity
 from snuba_sdk.expressions import InvalidExpressionError
 from snuba_sdk.relationships import Join, Relationship
 from snuba_sdk.visitors import Translation
+from tests import unchecked
 
 TRANSLATOR = Translation(use_entity_aliases=True)
 
@@ -53,17 +54,17 @@ relationship_tests = [
 
 @pytest.mark.parametrize("lhs, name, rhs, formatted, exception", relationship_tests)
 def test_relationships(
-    lhs: Any,
-    name: Any,
-    rhs: Any,
+    lhs: object,
+    name: object,
+    rhs: object,
     formatted: Optional[str],
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Relationship(lhs, name, rhs)
+            unchecked(Relationship, lhs, name, rhs)
     else:
-        rel = Relationship(lhs, name, rhs)
+        rel = unchecked(Relationship, lhs, name, rhs)
         assert rel.lhs == lhs
         assert rel.name == name
         assert rel.rhs == rhs
@@ -107,14 +108,14 @@ join_tests = [
 
 @pytest.mark.parametrize("rels, formatted, exception", join_tests)
 def test_joins(
-    rels: Any,
+    rels: object,
     formatted: Optional[str],
     exception: Optional[Exception],
 ) -> None:
     if exception is not None:
         with pytest.raises(type(exception), match=re.escape(str(exception))):
-            Join(rels)
+            unchecked(Join, rels)
     else:
-        join = Join(rels)
+        join = unchecked(Join, rels)
         if formatted is not None:
             assert TRANSLATOR.visit(join) == formatted

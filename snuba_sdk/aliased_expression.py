@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, override
 
 from snuba_sdk.column import Column
 from snuba_sdk.expressions import ALIAS_RE, Expression, InvalidExpressionError
@@ -23,6 +23,7 @@ class AliasedExpression(Expression):
     exp: Column
     alias: Optional[str] = None
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.exp, Column):
             raise InvalidExpressionError(

@@ -84,11 +84,14 @@ def _validate_join(match: Join, all_columns: set[Expression]) -> None:
         assert isinstance(c, Column)
         if c.entity is None:
             raise InvalidMatchError(f"column '{c.name}' must have a qualifying entity")
-        elif c.entity.alias not in entity_aliases:
+        aliased_entity = (
+            None if c.entity.alias is None else entity_aliases.get(c.entity.alias)
+        )
+        if aliased_entity is None:
             raise InvalidMatchError(
                 f"column '{c.name}' has unknown entity alias {c.entity.alias}"
             )
-        elif entity_aliases[c.entity.alias] != c.entity.name:
+        elif aliased_entity != c.entity.name:
             raise InvalidMatchError(
                 f"column '{c.name}' has incorrect alias for entity {c.entity}: '{c.entity.alias}'"
             )
@@ -143,7 +146,7 @@ def _check_entity_required_columns_in_conditions(
     if not entity.data_model:
         return
 
-    if not conditions:
+    if conditions is None or len(conditions) == 0:
         raise RequiredColumnError("where clause is missing required columns")
 
     schema = entity.data_model
@@ -162,7 +165,9 @@ def _check_entity_required_columns_in_conditions(
             not_matched.remove(i)
 
     if not_matched:
-        entity_alias = f"{entity.alias}." if entity.alias else ""
+        entity_alias = (
+            "" if entity.alias is None or entity.alias == "" else f"{entity.alias}."
+        )
         missing = sorted(
             [f"'{entity_alias}{required_conditions[i][1].name}'" for i in not_matched]
         )
@@ -181,7 +186,9 @@ def _check_entity_required_columns_in_conditions(
 
     if missing_ops:
         s = "s" if len(missing_ops) > 1 else ""
-        entity_alias = f"{entity.alias}." if entity.alias else ""
+        entity_alias = (
+            "" if entity.alias is None or entity.alias == "" else f"{entity.alias}."
+        )
         exc_value = [f"{op.value}" for op in missing_ops]
         raise RequiredColumnError(
             f"where clause is missing required {', '.join(exc_value)} condition{s} on column '{entity_alias}{schema.required_time_column.name}'"

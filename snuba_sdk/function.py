@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Optional, Sequence, Union
+from typing import Optional, Sequence, Union, override
 
 from snuba_sdk.column import Column
 from snuba_sdk.expressions import (
@@ -46,6 +46,7 @@ class CurriedFunction(Expression):
     ] = None
     alias: Optional[str] = None
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.function, str):
             raise InvalidFunctionError(f"function '{self.function}' must be a string")
@@ -96,6 +97,7 @@ class CurriedFunction(Expression):
                         f"parameter '{param}' of function {self.function} is an invalid type"
                     )
 
+    @override
     def __eq__(self, other: object) -> bool:
         # Don't use the alias to compare equality
         if not isinstance(other, CurriedFunction):
@@ -126,6 +128,7 @@ class InvalidLambdaError(InvalidExpressionError):
 class Identifier(Expression):
     name: str
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.name, str) or not identifier_re.match(self.name):
             raise InvalidLambdaError(f"`{self.name}` is not a valid identifier")
@@ -136,6 +139,7 @@ class Lambda(Expression):
     identifiers: Sequence[str]
     transformation: CurriedFunction
 
+    @override
     def validate(self) -> None:
         if not isinstance(self.identifiers, (tuple, list)):
             raise InvalidLambdaError("identifiers must be a sequence")
